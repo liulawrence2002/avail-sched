@@ -21,8 +21,27 @@ fn env_or(key: &str, default: &str) -> String {
 }
 
 impl Config {
-    pub fn from_env() -> anyhow::Result<Self> {
-        Ok(Self {
+    /// Deterministic config for tests. Mail is off and no AI key is set.
+    pub fn for_tests() -> Self {
+        Self {
+            port: 0,
+            database_url: "sqlite::memory:".into(),
+            app_url: "http://localhost:3001".into(),
+            jwt_secret: "test-secret".into(),
+            gemini_api_key: String::new(),
+            gemini_model: "gemini-2.0-flash".into(),
+            gemini_base_url: "https://generativelanguage.googleapis.com".into(),
+            gemini_max_tokens: 1024,
+            mail_from: "noreply@test.local".into(),
+            mail_enabled: false,
+            mail_host: "localhost".into(),
+            mail_port: 1025,
+            mail_username: String::new(),
+            mail_password: String::new(),
+        }
+    }
+
+    pub fn from_env() -> anyhow::Result<Self> {        Ok(Self {
             port: env_or("PORT", "8080").parse()?,
             database_url: env_or("DATABASE_URL", "sqlite://goblin_scheduler.db"),
             app_url: env_or("APP_URL", "http://localhost:3001"),

@@ -1,7 +1,8 @@
 use chrono::{DateTime, NaiveDate, NaiveTime, Utc};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ResultsVisibility {
+    #[default]
     AggregatePublic,
     HostOnly,
 }

@@ -1,8 +1,4 @@
-mod config;
-mod db;
-mod error;
-mod routes;
-mod util;
+use goblin_scheduler::{config::Config, db, routes};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -14,7 +10,7 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    let config = config::Config::from_env()?;
+    let config = Config::from_env()?;
     let pool = db::connect(&config.database_url).await?;
     db::migrate(&pool).await?;
 

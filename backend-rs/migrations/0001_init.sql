@@ -66,7 +66,7 @@ CREATE TABLE availability_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     participant_id INTEGER NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
     slot_start TEXT NOT NULL,
-    weight NUMERIC NOT NULL,
+    weight_hundredths INTEGER NOT NULL,
     UNIQUE(participant_id, slot_start)
 );
 

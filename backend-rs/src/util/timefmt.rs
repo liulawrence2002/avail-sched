@@ -10,6 +10,12 @@ pub fn parse_instant(s: &str) -> anyhow::Result<DateTime<Utc>> {
     Ok(DateTime::parse_from_rfc3339(s)?.with_timezone(&Utc))
 }
 
+/// Fixed-width UTC timestamp for database storage. Fixed millisecond precision
+/// keeps lexicographic ordering identical to chronological ordering.
+pub fn to_db_ts(dt: DateTime<Utc>) -> String {
+    dt.to_rfc3339_opts(SecondsFormat::Millis, true)
+}
+
 pub fn parse_instant_opt(s: Option<&str>) -> anyhow::Result<Option<DateTime<Utc>>> {
     match s {
         Some(raw) if !raw.is_empty() => Ok(Some(parse_instant(raw)?)),
