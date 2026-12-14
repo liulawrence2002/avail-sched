@@ -166,7 +166,7 @@ export interface InsightDto {
   type: string;
   severity: string;
   title: string;
-  description: string;
+  message: string;
   hostToken: string;
   publicId: string;
   actionLabel: string;

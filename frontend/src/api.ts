@@ -10,6 +10,7 @@ import type {
   JoinParticipantRequest,
   JoinParticipantResponse,
   PutAvailabilityRequest,
+  SlotSuggestionDto,
   SlotSuggestionResponse,
   InsightDto,
   ChatMessage,
@@ -239,8 +240,8 @@ export async function addEventToCalendar(publicId: string, hostToken: string, pr
   });
 }
 
-export async function getSuggestions(hostToken: string): Promise<ApiResult<SlotSuggestionResponse>> {
-  return apiFetch<SlotSuggestionResponse>(`/host/${encodeURIComponent(hostToken)}/suggestions`);
+export async function getSuggestions(hostToken: string): Promise<ApiResult<SlotSuggestionDto[]>> {
+  return apiFetch<SlotSuggestionDto[]>(`/host/${encodeURIComponent(hostToken)}/suggestions`);
 }
 
 export async function nudgeNonRespondents(publicId: string, hostToken: string): Promise<ApiResult<NudgeResponse>> {
