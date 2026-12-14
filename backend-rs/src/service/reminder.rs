@@ -17,7 +17,11 @@ pub async fn respondent_ids(pool: &SqlitePool, event_id: i64) -> anyhow::Result<
 }
 
 /// Emails every non-respondent. Returns how many sends succeeded.
-pub async fn nudge_event(pool: &SqlitePool, config: &Config, event: &Event) -> anyhow::Result<usize> {
+pub async fn nudge_event(
+    pool: &SqlitePool,
+    config: &Config,
+    event: &Event,
+) -> anyhow::Result<usize> {
     let respondents = respondent_ids(pool, event.id).await?;
     let participants = participant_repo::find_by_event_id(pool, event.id).await?;
     let mut sent = 0;
@@ -54,8 +58,19 @@ pub async fn auto_finalize_events(pool: &SqlitePool) -> anyhow::Result<()> {
         let Some(best) = results.top_slots.first() else {
             continue;
         };
-        match event_service::finalize_event(pool, &event.public_id, &event.host_token, &best.slot_start_utc).await {
-            Ok(_) => tracing::info!("auto-finalized {} at {}", event.public_id, best.slot_start_utc),
+        match event_service::finalize_event(
+            pool,
+            &event.public_id,
+            &event.host_token,
+            &best.slot_start_utc,
+        )
+        .await
+        {
+            Ok(_) => tracing::info!(
+                "auto-finalized {} at {}",
+                event.public_id,
+                best.slot_start_utc
+            ),
             Err(e) => tracing::warn!("auto-finalize {} failed: {e}", event.public_id),
         }
     }

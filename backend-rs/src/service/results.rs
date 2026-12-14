@@ -72,7 +72,11 @@ struct SlotAccumulator {
     cannot_attend: Vec<String>,
 }
 
-pub fn build_results(event: &Event, rows: Vec<ParticipantAvailabilityView>, participant_details_visible: bool) -> Results {
+pub fn build_results(
+    event: &Event,
+    rows: Vec<ParticipantAvailabilityView>,
+    participant_details_visible: bool,
+) -> Results {
     let mut slots: BTreeMap<DateTime<Utc>, SlotAccumulator> = BTreeMap::new();
     let mut participant_names: BTreeMap<i64, String> = BTreeMap::new();
 
@@ -128,8 +132,16 @@ pub fn build_results(event: &Event, rows: Vec<ParticipantAvailabilityView>, part
                 maybe_count: acc.maybe,
                 bribe_count: acc.bribe,
                 no_count: acc.no,
-                can_attend: if participant_details_visible { acc.can_attend } else { Vec::new() },
-                cannot_attend: if participant_details_visible { acc.cannot_attend } else { Vec::new() },
+                can_attend: if participant_details_visible {
+                    acc.can_attend
+                } else {
+                    Vec::new()
+                },
+                cannot_attend: if participant_details_visible {
+                    acc.cannot_attend
+                } else {
+                    Vec::new()
+                },
             }
         })
         .collect();
@@ -148,7 +160,11 @@ pub fn build_results(event: &Event, rows: Vec<ParticipantAvailabilityView>, part
     }
 }
 
-pub async fn results_for_event(pool: &SqlitePool, event: &Event, details: bool) -> anyhow::Result<Results> {
+pub async fn results_for_event(
+    pool: &SqlitePool,
+    event: &Event,
+    details: bool,
+) -> anyhow::Result<Results> {
     let rows = participant_repo::find_all_availability_by_event_id(pool, event.id).await?;
     Ok(build_results(event, rows, details))
 }
@@ -158,7 +174,12 @@ mod tests {
     use super::*;
     use crate::model::participant::ParticipantAvailabilityView;
 
-    fn view(pid: i64, name: &str, slot: Option<&str>, weight: Option<i64>) -> ParticipantAvailabilityView {
+    fn view(
+        pid: i64,
+        name: &str,
+        slot: Option<&str>,
+        weight: Option<i64>,
+    ) -> ParticipantAvailabilityView {
         ParticipantAvailabilityView {
             participant_id: pid,
             display_name: name.to_string(),

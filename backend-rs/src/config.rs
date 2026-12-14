@@ -51,14 +51,18 @@ impl Config {
         }
     }
 
-    pub fn from_env() -> anyhow::Result<Self> {        Ok(Self {
+    pub fn from_env() -> anyhow::Result<Self> {
+        Ok(Self {
             port: env_or("PORT", "8080").parse()?,
             database_url: env_or("DATABASE_URL", "sqlite://goblin_scheduler.db"),
             app_url: env_or("APP_URL", "http://localhost:8080"),
             jwt_secret: env_or("JWT_SECRET", "dev-secret-change-in-production-min-256-bits"),
             gemini_api_key: env_or("GEMINI_API_KEY", ""),
             gemini_model: env_or("GEMINI_MODEL", "gemini-2.0-flash"),
-            gemini_base_url: env_or("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com"),
+            gemini_base_url: env_or(
+                "GEMINI_BASE_URL",
+                "https://generativelanguage.googleapis.com",
+            ),
             gemini_max_tokens: env_or("GEMINI_MAX_TOKENS", "1024").parse()?,
             mail_from: env_or("MAIL_FROM", "noreply@goblin-scheduler.local"),
             mail_enabled: env_or("MAIL_ENABLED", "false") == "true",
@@ -67,7 +71,8 @@ impl Config {
             mail_username: env_or("MAIL_USERNAME", ""),
             mail_password: env_or("MAIL_PASSWORD", ""),
             housekeeping_enabled: env_or("GOBLIN_HOUSEKEEPING_ENABLED", "true") == "true",
-            housekeeping_retention_days: env_or("GOBLIN_HOUSEKEEPING_RETENTION_DAYS", "30").parse()?,
+            housekeeping_retention_days: env_or("GOBLIN_HOUSEKEEPING_RETENTION_DAYS", "30")
+                .parse()?,
             housekeeping_stale_days: env_or("GOBLIN_HOUSEKEEPING_STALE_DAYS", "90").parse()?,
             google_client_id: env_or("GOOGLE_CLIENT_ID", ""),
             google_client_secret: env_or("GOOGLE_CLIENT_SECRET", ""),

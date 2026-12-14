@@ -1,4 +1,6 @@
-use chrono::{DateTime, Duration, LocalResult, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeZone, Utc};
+use chrono::{
+    DateTime, Duration, LocalResult, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeZone, Utc,
+};
 use chrono_tz::Tz;
 
 /// Port of `SlotGenerator.generateSlotsUtc`.
@@ -89,7 +91,10 @@ mod tests {
             "UTC",
         )
         .unwrap();
-        assert_eq!(slots, vec![utc("2026-01-05T09:00:00Z"), utc("2026-01-05T09:30:00Z")]);
+        assert_eq!(
+            slots,
+            vec![utc("2026-01-05T09:00:00Z"), utc("2026-01-05T09:30:00Z")]
+        );
     }
 
     #[test]
@@ -134,7 +139,10 @@ mod tests {
             "America/New_York",
         )
         .unwrap();
-        assert_eq!(slots, vec![utc("2026-03-08T06:00:00Z"), utc("2026-03-08T07:00:00Z")]);
+        assert_eq!(
+            slots,
+            vec![utc("2026-03-08T06:00:00Z"), utc("2026-03-08T07:00:00Z")]
+        );
     }
 
     #[test]
@@ -177,7 +185,23 @@ mod tests {
 
     #[test]
     fn rejects_invalid_inputs() {
-        assert!(generate_slots_utc(date(2026, 1, 5), date(2026, 1, 5), time(9, 0), time(10, 0), 0, "UTC").is_err());
-        assert!(generate_slots_utc(date(2026, 1, 5), date(2026, 1, 5), time(9, 0), time(10, 0), 30, "Not/AZone").is_err());
+        assert!(generate_slots_utc(
+            date(2026, 1, 5),
+            date(2026, 1, 5),
+            time(9, 0),
+            time(10, 0),
+            0,
+            "UTC"
+        )
+        .is_err());
+        assert!(generate_slots_utc(
+            date(2026, 1, 5),
+            date(2026, 1, 5),
+            time(9, 0),
+            time(10, 0),
+            30,
+            "Not/AZone"
+        )
+        .is_err());
     }
 }

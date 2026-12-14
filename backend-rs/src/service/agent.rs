@@ -14,7 +14,11 @@ use crate::util::timefmt;
 
 pub const MIN_ACTION_INTERVAL_HOURS: i64 = 6;
 
-pub async fn process_agent_enabled_events(pool: &SqlitePool, ai: &AiService, config: &Config) -> anyhow::Result<()> {
+pub async fn process_agent_enabled_events(
+    pool: &SqlitePool,
+    ai: &AiService,
+    config: &Config,
+) -> anyhow::Result<()> {
     if !ai.is_available() {
         return Ok(());
     }
@@ -54,10 +58,26 @@ async fn process_event(
     let result = execute_action(pool, config, event, &action, &decision).await;
     // "none" decisions are logged too, so they consume the 6 hour budget
     // instead of re-asking the model every 5 minutes.
-    let status = if action == "none" { "skipped" } else { "completed" };
+    let status = if action == "none" {
+        "skipped"
+    } else {
+        "completed"
+    };
     let payload = json!({ "action": action, "reason": reason, "decision": decision }).to_string();
-    misc_repo::insert_agent_action(pool, event.id, &action, status, &payload, &result, Utc::now()).await?;
-    tracing::info!("agent executed '{action}' for {}: {result}", event.public_id);
+    misc_repo::insert_agent_action(
+        pool,
+        event.id,
+        &action,
+        status,
+        &payload,
+        &result,
+        Utc::now(),
+    )
+    .await?;
+    tracing::info!(
+        "agent executed '{action}' for {}: {result}",
+        event.public_id
+    );
     Ok(())
 }
 

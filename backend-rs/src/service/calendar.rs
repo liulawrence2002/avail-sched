@@ -36,7 +36,10 @@ pub async fn create_calendar_event(token: &UserToken, event: &Event) -> anyhow::
 }
 
 pub fn oauth_redirect_uri(app_url: &str) -> String {
-    format!("{}/api/oauth/google/callback", app_url.trim_end_matches('/'))
+    format!(
+        "{}/api/oauth/google/callback",
+        app_url.trim_end_matches('/')
+    )
 }
 
 pub fn authorize_url(client_id: &str, redirect_uri: &str) -> anyhow::Result<String> {

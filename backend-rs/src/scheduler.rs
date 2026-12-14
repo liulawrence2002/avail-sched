@@ -4,8 +4,8 @@ use std::time::Duration;
 use sqlx::SqlitePool;
 
 use crate::config::Config;
-use crate::service::{agent, housekeeping, reminder};
 use crate::service::ai::AiService;
+use crate::service::{agent, housekeeping, reminder};
 
 fn spawn_job<F, Fut>(period: Duration, name: &'static str, job: F)
 where
@@ -46,8 +46,18 @@ pub fn spawn(pool: SqlitePool, config: Config) {
         let p = p.clone();
         let c = c.clone();
         async move {
-            housekeeping::hard_delete_expired_events(&p, c.housekeeping_enabled, c.housekeeping_retention_days).await?;
-            housekeeping::archive_stale_events(&p, c.housekeeping_enabled, c.housekeeping_stale_days).await?;
+            housekeeping::hard_delete_expired_events(
+                &p,
+                c.housekeeping_enabled,
+                c.housekeeping_retention_days,
+            )
+            .await?;
+            housekeeping::archive_stale_events(
+                &p,
+                c.housekeeping_enabled,
+                c.housekeeping_stale_days,
+            )
+            .await?;
             Ok(())
         }
     });

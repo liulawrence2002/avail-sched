@@ -1,4 +1,6 @@
-use argon2::password_hash::{rand_core::OsRng as ArgonOsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+use argon2::password_hash::{
+    rand_core::OsRng as ArgonOsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString,
+};
 use argon2::Argon2;
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
@@ -61,7 +63,9 @@ pub fn decode_jwt(secret: &str, token: &str) -> Option<Claims> {
 
 fn validate_registration(req: &RegisterRequest) -> ApiResult<()> {
     if !req.email.contains('@') || req.email.trim().is_empty() {
-        return Err(ApiError::Validation("email must be a well-formed email address".into()));
+        return Err(ApiError::Validation(
+            "email must be a well-formed email address".into(),
+        ));
     }
     if req.password.len() < 8 || req.password.len() > 100 {
         return Err(ApiError::Validation(
@@ -102,7 +106,11 @@ pub async fn register(
     })
 }
 
-pub async fn login(pool: &SqlitePool, jwt_secret: &str, req: &LoginRequest) -> ApiResult<AuthResponse> {
+pub async fn login(
+    pool: &SqlitePool,
+    jwt_secret: &str,
+    req: &LoginRequest,
+) -> ApiResult<AuthResponse> {
     let user = user_repo::find_by_email(pool, req.email.trim())
         .await?
         .ok_or_else(|| ApiError::Validation("Invalid email or password".into()))?;
@@ -124,7 +132,10 @@ pub async fn user_from_bearer(
 ) -> Option<User> {
     let token = authorization?.strip_prefix("Bearer ")?;
     let claims = decode_jwt(jwt_secret, token)?;
-    user_repo::find_by_email(pool, &claims.sub).await.ok().flatten()
+    user_repo::find_by_email(pool, &claims.sub)
+        .await
+        .ok()
+        .flatten()
 }
 
 #[cfg(test)]

@@ -3,7 +3,10 @@ use std::collections::BTreeMap;
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
-use crate::dto::{AvailabilityItemDto, JoinParticipantRequest, JoinParticipantResponse, ParticipantAvailabilityResponse, PutAvailabilityRequest};
+use crate::dto::{
+    AvailabilityItemDto, JoinParticipantRequest, JoinParticipantResponse,
+    ParticipantAvailabilityResponse, PutAvailabilityRequest,
+};
 use crate::error::{ApiError, ApiResult};
 use crate::model::participant::Participant;
 use crate::repository::participant_repo;
@@ -36,7 +39,9 @@ pub async fn join_participant(
         .filter(|e| !e.is_empty());
 
     if let Some(email) = &email {
-        if let Some(existing) = participant_repo::find_by_event_id_and_email(pool, event.id, email).await? {
+        if let Some(existing) =
+            participant_repo::find_by_event_id_and_email(pool, event.id, email).await?
+        {
             let response = JoinParticipantResponse {
                 participant_link: participant_link(app_url, public_id, &existing.token),
                 participant_token: existing.token.clone(),
@@ -72,7 +77,9 @@ async fn participant_for_event(
         .await?
         .ok_or_else(|| ApiError::NotFound("Participant not found".into()))?;
     if participant.event_id != event_id {
-        return Err(ApiError::NotFound("Participant not found for this event".into()));
+        return Err(ApiError::NotFound(
+            "Participant not found for this event".into(),
+        ));
     }
     Ok(participant)
 }

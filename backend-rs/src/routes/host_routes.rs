@@ -107,7 +107,9 @@ pub async fn agent_actions(
     ))
 }
 
-pub async fn list_templates(State(state): State<AppState>) -> ApiResult<Json<Vec<EventTemplateResponse>>> {
+pub async fn list_templates(
+    State(state): State<AppState>,
+) -> ApiResult<Json<Vec<EventTemplateResponse>>> {
     let templates = misc_repo::find_all_templates(&state.pool).await?;
     Ok(Json(templates.into_iter().map(template_response).collect()))
 }

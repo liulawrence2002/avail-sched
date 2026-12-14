@@ -24,13 +24,26 @@ pub enum ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, body): (StatusCode, Value) = match self {
-            ApiError::NotFound(m) => (StatusCode::NOT_FOUND, json!({ "message": m, "errors": null })),
-            ApiError::Forbidden(m) => (StatusCode::FORBIDDEN, json!({ "message": m, "errors": null })),
-            ApiError::Conflict(m) => (StatusCode::CONFLICT, json!({ "message": m, "errors": null })),
-            ApiError::Unauthorized(m) => {
-                (StatusCode::UNAUTHORIZED, json!({ "message": m, "errors": null }))
-            }
-            ApiError::BadRequest(m) => (StatusCode::BAD_REQUEST, json!({ "message": m, "errors": null })),
+            ApiError::NotFound(m) => (
+                StatusCode::NOT_FOUND,
+                json!({ "message": m, "errors": null }),
+            ),
+            ApiError::Forbidden(m) => (
+                StatusCode::FORBIDDEN,
+                json!({ "message": m, "errors": null }),
+            ),
+            ApiError::Conflict(m) => (
+                StatusCode::CONFLICT,
+                json!({ "message": m, "errors": null }),
+            ),
+            ApiError::Unauthorized(m) => (
+                StatusCode::UNAUTHORIZED,
+                json!({ "message": m, "errors": null }),
+            ),
+            ApiError::BadRequest(m) => (
+                StatusCode::BAD_REQUEST,
+                json!({ "message": m, "errors": null }),
+            ),
             ApiError::Validation(m) => (
                 StatusCode::BAD_REQUEST,
                 json!({ "message": "Validation failed", "errors": { "general": m } }),

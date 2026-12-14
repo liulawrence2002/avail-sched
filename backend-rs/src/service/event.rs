@@ -35,12 +35,16 @@ pub struct ValidatedEvent {
 }
 
 fn trim_opt(value: &Option<String>) -> Option<String> {
-    value.as_ref().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    value
+        .as_ref()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
 }
 
 fn parse_date(raw: &str) -> ApiResult<NaiveDate> {
-    timefmt::parse_date(raw)
-        .map_err(|_| ApiError::Validation("Invalid date format, expected ISO-8601 (yyyy-MM-dd)".into()))
+    timefmt::parse_date(raw).map_err(|_| {
+        ApiError::Validation("Invalid date format, expected ISO-8601 (yyyy-MM-dd)".into())
+    })
 }
 
 fn parse_time(raw: &str) -> ApiResult<NaiveTime> {
@@ -168,7 +172,11 @@ fn final_selection(event: &Event) -> Option<FinalSelectionDto> {
     })
 }
 
-fn detail_response(event: &Event, view_count: i32, candidate_slots: Vec<String>) -> EventDetailResponse {
+fn detail_response(
+    event: &Event,
+    view_count: i32,
+    candidate_slots: Vec<String>,
+) -> EventDetailResponse {
     EventDetailResponse {
         public_id: event.public_id.clone(),
         title: event.title.clone(),
@@ -201,18 +209,28 @@ fn candidate_slots(event: &Event) -> ApiResult<Vec<String>> {
         event.slot_minutes as i64,
         &event.timezone,
     )
-    .map_err(|e| ApiError::Internal(e))?;
+    .map_err(ApiError::Internal)?;
     Ok(slots.into_iter().map(timefmt::format_instant).collect())
 }
 
-pub async fn get_event_detail(pool: &SqlitePool, public_id: &str) -> ApiResult<EventDetailResponse> {
+pub async fn get_event_detail(
+    pool: &SqlitePool,
+    public_id: &str,
+) -> ApiResult<EventDetailResponse> {
     let event = find_event_by_public_id(pool, public_id).await?;
     event_repo::increment_view_count(pool, public_id).await?;
     let candidate_slots = candidate_slots(&event)?;
-    Ok(detail_response(&event, event.view_count + 1, candidate_slots))
+    Ok(detail_response(
+        &event,
+        event.view_count + 1,
+        candidate_slots,
+    ))
 }
 
-pub async fn get_final_selection(pool: &SqlitePool, public_id: &str) -> ApiResult<EventDetailResponse> {
+pub async fn get_final_selection(
+    pool: &SqlitePool,
+    public_id: &str,
+) -> ApiResult<EventDetailResponse> {
     let event = find_event_by_public_id(pool, public_id).await?;
     if event.final_slot_start.is_none() {
         return Err(ApiError::NotFound("Event not finalized".into()));
@@ -309,7 +327,10 @@ pub async fn delete_event(pool: &SqlitePool, host_token: &str) -> ApiResult<()> 
 }
 
 /// Participant counts for a batch of events in one query.
-async fn participant_counts(pool: &SqlitePool, event_ids: &[i64]) -> ApiResult<std::collections::HashMap<i64, i32>> {
+async fn participant_counts(
+    pool: &SqlitePool,
+    event_ids: &[i64],
+) -> ApiResult<std::collections::HashMap<i64, i32>> {
     let mut counts = std::collections::HashMap::new();
     if event_ids.is_empty() {
         return Ok(counts);
@@ -330,7 +351,10 @@ async fn participant_counts(pool: &SqlitePool, event_ids: &[i64]) -> ApiResult<s
     Ok(counts)
 }
 
-pub async fn summaries(pool: &SqlitePool, events: Vec<Event>) -> ApiResult<Vec<EventSummaryResponse>> {
+pub async fn summaries(
+    pool: &SqlitePool,
+    events: Vec<Event>,
+) -> ApiResult<Vec<EventSummaryResponse>> {
     let ids: Vec<i64> = events.iter().map(|e| e.id).collect();
     let counts = participant_counts(pool, &ids).await?;
     Ok(events
@@ -352,7 +376,10 @@ pub async fn summaries(pool: &SqlitePool, events: Vec<Event>) -> ApiResult<Vec<E
         .collect())
 }
 
-pub async fn get_user_events(pool: &SqlitePool, user_id: i64) -> ApiResult<Vec<EventSummaryResponse>> {
+pub async fn get_user_events(
+    pool: &SqlitePool,
+    user_id: i64,
+) -> ApiResult<Vec<EventSummaryResponse>> {
     let events = event_repo::find_by_user_id(pool, user_id).await?;
     summaries(pool, events).await
 }
@@ -378,7 +405,10 @@ pub async fn create_event_series(
         let mut req = base.clone();
         req.title = format!("{} (#{})", base.title, i + 1);
         req.start_date = range.start_date.clone();
-        req.end_date = range.end_date.clone().unwrap_or_else(|| range.start_date.clone());
+        req.end_date = range
+            .end_date
+            .clone()
+            .unwrap_or_else(|| range.start_date.clone());
         let created = create_event(pool, app_url, &req, user_id).await?;
         let mut event = find_event_by_public_id(pool, &created.public_id).await?;
         event.series_id = Some(series_id.clone());
@@ -390,12 +420,18 @@ pub async fn create_event_series(
 }
 
 /// Host results for the suggestion, insight and agent services.
-pub async fn host_results(pool: &SqlitePool, host_token: &str) -> ApiResult<crate::service::results::Results> {
+pub async fn host_results(
+    pool: &SqlitePool,
+    host_token: &str,
+) -> ApiResult<crate::service::results::Results> {
     let event = find_event_by_host_token(pool, host_token).await?;
     Ok(results_for_event(pool, &event, true).await?)
 }
 
-pub async fn public_results(pool: &SqlitePool, public_id: &str) -> ApiResult<crate::service::results::Results> {
+pub async fn public_results(
+    pool: &SqlitePool,
+    public_id: &str,
+) -> ApiResult<crate::service::results::Results> {
     let event = find_event_by_public_id(pool, public_id).await?;
     if event.results_visibility == ResultsVisibility::HostOnly {
         return Err(ApiError::Forbidden("Results are host-only".into()));

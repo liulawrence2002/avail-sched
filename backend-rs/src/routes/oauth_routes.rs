@@ -49,7 +49,11 @@ pub async fn google_callback(
     Query(params): Query<HashMap<String, String>>,
 ) -> ApiResult<Response> {
     let Some(code) = params.get("code") else {
-        return Ok((StatusCode::BAD_REQUEST, Json(json!({ "error": "code is required" }))).into_response());
+        return Ok((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "code is required" })),
+        )
+            .into_response());
     };
     let redirect_uri = calendar::oauth_redirect_uri(&state.config.app_url);
     let form = format!(
@@ -68,13 +72,22 @@ pub async fn google_callback(
         .await;
 
     let Ok(token_response) = token_response else {
-        return Ok(redirect_to(&format!("{}/settings?google=error", state.config.app_url)));
+        return Ok(redirect_to(&format!(
+            "{}/settings?google=error",
+            state.config.app_url
+        )));
     };
     if !token_response.status().is_success() {
-        return Ok(redirect_to(&format!("{}/settings?google=error", state.config.app_url)));
+        return Ok(redirect_to(&format!(
+            "{}/settings?google=error",
+            state.config.app_url
+        )));
     }
     let data: Value = token_response.json().await.unwrap_or(Value::Null);
-    let access_token = data.get("access_token").and_then(Value::as_str).unwrap_or_default();
+    let access_token = data
+        .get("access_token")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     let refresh_token = data.get("refresh_token").and_then(Value::as_str);
     let expires_at = data
         .get("expires_in")
@@ -113,5 +126,9 @@ pub async fn google_callback(
 }
 
 fn redirect_to(location: &str) -> Response {
-    (StatusCode::FOUND, [(header::LOCATION, location.to_string())]).into_response()
+    (
+        StatusCode::FOUND,
+        [(header::LOCATION, location.to_string())],
+    )
+        .into_response()
 }

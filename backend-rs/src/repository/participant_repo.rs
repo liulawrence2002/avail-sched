@@ -63,7 +63,10 @@ pub async fn find_by_event_id_and_email(
     row.as_ref().map(map_participant).transpose()
 }
 
-pub async fn find_by_event_id(pool: &SqlitePool, event_id: i64) -> anyhow::Result<Vec<Participant>> {
+pub async fn find_by_event_id(
+    pool: &SqlitePool,
+    event_id: i64,
+) -> anyhow::Result<Vec<Participant>> {
     let rows = sqlx::query("SELECT * FROM participants WHERE event_id = ?")
         .bind(event_id)
         .fetch_all(pool)

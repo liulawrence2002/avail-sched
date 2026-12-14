@@ -5,11 +5,10 @@ use axum::Json;
 
 use super::{AppState, AuthUser};
 use crate::dto::{
-    CreateCommentRequest, CreateEventRequest, CreateEventResponse,
-    EventCommentResponse, EventDetailResponse, EventSummaryResponse, FinalizeEventRequest,
+    CreateCommentRequest, CreateEventRequest, CreateEventResponse, EventCommentResponse,
+    EventDetailResponse, EventSummaryResponse, FinalSelectionDto, FinalizeEventRequest,
     JoinParticipantRequest, JoinParticipantResponse, LookupEventsRequest, NoteResponse,
     ParticipantAvailabilityResponse, PutAvailabilityRequest, ResultsResponse, SlotResultDto,
-    FinalSelectionDto,
 };
 use crate::error::{ApiError, ApiResult};
 use crate::repository::misc_repo;
@@ -51,14 +50,18 @@ fn host_token_header(headers: &HeaderMap) -> ApiResult<String> {
         .get("X-Host-Token")
         .and_then(|v| v.to_str().ok())
         .map(|s| s.to_string())
-        .ok_or_else(|| ApiError::BadRequest("Required request header 'X-Host-Token' is not present".into()))
+        .ok_or_else(|| {
+            ApiError::BadRequest("Required request header 'X-Host-Token' is not present".into())
+        })
 }
 
 pub async fn my_events(
     AuthUser(user): AuthUser,
     State(state): State<AppState>,
 ) -> ApiResult<Json<Vec<EventSummaryResponse>>> {
-    Ok(Json(event_service::get_user_events(&state.pool, user.id).await?))
+    Ok(Json(
+        event_service::get_user_events(&state.pool, user.id).await?,
+    ))
 }
 
 pub async fn create_event(
@@ -67,7 +70,8 @@ pub async fn create_event(
     Json(req): Json<CreateEventRequest>,
 ) -> ApiResult<Json<CreateEventResponse>> {
     Ok(Json(
-        event_service::create_event(&state.pool, &state.config.app_url, &req, Some(user.id)).await?,
+        event_service::create_event(&state.pool, &state.config.app_url, &req, Some(user.id))
+            .await?,
     ))
 }
 
@@ -75,14 +79,18 @@ pub async fn lookup_events(
     State(state): State<AppState>,
     Json(req): Json<LookupEventsRequest>,
 ) -> ApiResult<Json<Vec<EventSummaryResponse>>> {
-    Ok(Json(event_service::lookup_events(&state.pool, &req.host_tokens).await?))
+    Ok(Json(
+        event_service::lookup_events(&state.pool, &req.host_tokens).await?,
+    ))
 }
 
 pub async fn get_event(
     State(state): State<AppState>,
     Path(public_id): Path<String>,
 ) -> ApiResult<Json<EventDetailResponse>> {
-    Ok(Json(event_service::get_event_detail(&state.pool, &public_id).await?))
+    Ok(Json(
+        event_service::get_event_detail(&state.pool, &public_id).await?,
+    ))
 }
 
 pub async fn join_participant(
@@ -91,8 +99,12 @@ pub async fn join_participant(
     Json(req): Json<JoinParticipantRequest>,
 ) -> ApiResult<Json<JoinParticipantResponse>> {
     let (response, participant) =
-        availability::join_participant(&state.pool, &state.config.app_url, &public_id, &req).await?;
-    if let Err(e) = crate::service::email::send_participant_welcome(&state.pool, &state.config, &participant).await {
+        availability::join_participant(&state.pool, &state.config.app_url, &public_id, &req)
+            .await?;
+    if let Err(e) =
+        crate::service::email::send_participant_welcome(&state.pool, &state.config, &participant)
+            .await
+    {
         tracing::warn!("welcome email failed: {e}");
     }
     Ok(Json(response))
@@ -133,9 +145,12 @@ pub async fn finalize_event(
 ) -> ApiResult<StatusCode> {
     let host_token = host_token_header(&headers)?;
     let (event, participants) =
-        event_service::finalize_event(&state.pool, &public_id, &host_token, &req.slot_start_utc).await?;
+        event_service::finalize_event(&state.pool, &public_id, &host_token, &req.slot_start_utc)
+            .await?;
     for participant in participants {
-        if let Err(e) = crate::service::email::send_event_finalized(&state.config, &event, &participant).await {
+        if let Err(e) =
+            crate::service::email::send_event_finalized(&state.config, &event, &participant).await
+        {
             tracing::warn!("finalized email failed: {e}");
         }
     }
@@ -146,7 +161,9 @@ pub async fn final_selection(
     State(state): State<AppState>,
     Path(public_id): Path<String>,
 ) -> ApiResult<Json<EventDetailResponse>> {
-    Ok(Json(event_service::get_final_selection(&state.pool, &public_id).await?))
+    Ok(Json(
+        event_service::get_final_selection(&state.pool, &public_id).await?,
+    ))
 }
 
 pub async fn final_ics(
@@ -161,7 +178,10 @@ pub async fn final_ics(
     Ok((
         [
             (header::CONTENT_TYPE, "text/calendar; charset=utf-8"),
-            (header::CONTENT_DISPOSITION, "attachment; filename=event.ics"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=event.ics",
+            ),
         ],
         body,
     )
@@ -231,7 +251,8 @@ pub async fn calendar(
         )
             .into_response());
     }
-    let Some(token) = misc_repo::find_user_token(&state.pool, "google", &req.provider_user_id).await?
+    let Some(token) =
+        misc_repo::find_user_token(&state.pool, "google", &req.provider_user_id).await?
     else {
         return Ok((
             StatusCode::UNAUTHORIZED,
@@ -275,7 +296,9 @@ pub async fn post_comment(
         return Err(ApiError::Validation("content is required".into()));
     }
     let host_token = headers.get("X-Host-Token").and_then(|v| v.to_str().ok());
-    let participant_token = headers.get("X-Participant-Token").and_then(|v| v.to_str().ok());
+    let participant_token = headers
+        .get("X-Participant-Token")
+        .and_then(|v| v.to_str().ok());
 
     let (participant_id, author_name) = if host_token == Some(event.host_token.as_str()) {
         (None, format!("{} (Host)", event.title))
@@ -286,7 +309,9 @@ pub async fn post_comment(
             .ok_or_else(|| ApiError::Unauthorized("Invalid participant token".into()))?;
         (Some(participant.id), participant.display_name)
     } else {
-        return Err(ApiError::Unauthorized("Host or participant token required".into()));
+        return Err(ApiError::Unauthorized(
+            "Host or participant token required".into(),
+        ));
     };
 
     let comment = misc_repo::insert_comment(

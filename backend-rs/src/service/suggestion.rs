@@ -10,10 +10,9 @@ pub fn confidence_score(slot: &SlotResult, total_participants: i32) -> i32 {
     if total_participants == 0 {
         return 0;
     }
-    let raw = slot.percent_of_max as f64
-        + slot.yes_count as f64 * 5.0
-        + slot.maybe_count as f64 * 2.0
-        - slot.no_count as f64 * 10.0;
+    let raw =
+        slot.percent_of_max as f64 + slot.yes_count as f64 * 5.0 + slot.maybe_count as f64 * 2.0
+            - slot.no_count as f64 * 10.0;
     java_round(raw).clamp(0, 100)
 }
 
@@ -69,7 +68,7 @@ pub fn suggestions(results: &Results) -> Vec<SlotSuggestionDto> {
             }
         })
         .collect();
-    out.sort_by(|a, b| b.confidence_score.cmp(&a.confidence_score));
+    out.sort_by_key(|s| std::cmp::Reverse(s.confidence_score));
     out
 }
 

@@ -10,12 +10,7 @@ use crate::model::event::Event;
 use crate::model::participant::Participant;
 use crate::repository::event_repo;
 
-async fn send_email(
-    config: &Config,
-    to: &str,
-    subject: &str,
-    html: String,
-) -> anyhow::Result<()> {
+async fn send_email(config: &Config, to: &str, subject: &str, html: String) -> anyhow::Result<()> {
     if !config.mail_enabled {
         return Ok(());
     }
@@ -64,7 +59,11 @@ pub async fn send_participant_welcome(
     config: &Config,
     participant: &Participant,
 ) -> anyhow::Result<()> {
-    let Some(to) = participant.email.as_deref().filter(|e| !e.trim().is_empty()) else {
+    let Some(to) = participant
+        .email
+        .as_deref()
+        .filter(|e| !e.trim().is_empty())
+    else {
         return Ok(());
     };
     let event = event_repo::find_by_id(pool, participant.event_id)
@@ -80,7 +79,13 @@ pub async fn send_participant_welcome(
             button("Pick your times", &link)
         ),
     );
-    send_email(config, to, &format!("You're invited: {}", event.title), html).await
+    send_email(
+        config,
+        to,
+        &format!("You're invited: {}", event.title),
+        html,
+    )
+    .await
 }
 
 pub async fn send_event_finalized(
@@ -88,7 +93,11 @@ pub async fn send_event_finalized(
     event: &Event,
     participant: &Participant,
 ) -> anyhow::Result<()> {
-    let Some(to) = participant.email.as_deref().filter(|e| !e.trim().is_empty()) else {
+    let Some(to) = participant
+        .email
+        .as_deref()
+        .filter(|e| !e.trim().is_empty())
+    else {
         return Ok(());
     };
     let Some(slot) = event.final_slot_start else {
@@ -97,7 +106,10 @@ pub async fn send_event_finalized(
     let tz: chrono_tz::Tz = event.timezone.parse().unwrap_or(chrono_tz::UTC);
     let local = slot.with_timezone(&tz);
     let final_time = local.format("%A, %B %-d at %-I:%M %p").to_string();
-    let ics_link = format!("{}/api/events/{}/final.ics", config.app_url, event.public_id);
+    let ics_link = format!(
+        "{}/api/events/{}/final.ics",
+        config.app_url, event.public_id
+    );
     let html = shell(
         &format!("Finalized: {}", event.title),
         &format!(
@@ -117,7 +129,11 @@ pub async fn send_reminder(
     event: &Event,
     participant: &Participant,
 ) -> anyhow::Result<()> {
-    let Some(to) = participant.email.as_deref().filter(|e| !e.trim().is_empty()) else {
+    let Some(to) = participant
+        .email
+        .as_deref()
+        .filter(|e| !e.trim().is_empty())
+    else {
         return Ok(());
     };
     let link = event_link(config, event);
@@ -125,7 +141,10 @@ pub async fn send_reminder(
         .deadline
         .map(|d| {
             let tz: chrono_tz::Tz = event.timezone.parse().unwrap_or(chrono_tz::UTC);
-            format!(" before {}", d.with_timezone(&tz).format("%A, %B %-d at %-I:%M %p"))
+            format!(
+                " before {}",
+                d.with_timezone(&tz).format("%A, %B %-d at %-I:%M %p")
+            )
         })
         .unwrap_or_default();
     let html = shell(

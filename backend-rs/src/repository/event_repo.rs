@@ -19,8 +19,10 @@ fn map_event(row: &sqlx::sqlite::SqliteRow) -> anyhow::Result<Event> {
         end_date: date(row, "end_date")?,
         daily_start_time: time(row, "daily_start_time")?,
         daily_end_time: time(row, "daily_end_time")?,
-        results_visibility: ResultsVisibility::parse(&row.try_get::<String, _>("results_visibility")?)
-            .unwrap_or(ResultsVisibility::AggregatePublic),
+        results_visibility: ResultsVisibility::parse(
+            &row.try_get::<String, _>("results_visibility")?,
+        )
+        .unwrap_or(ResultsVisibility::AggregatePublic),
         view_count: row.try_get("view_count")?,
         respondent_count: row.try_get("respondent_count")?,
         final_slot_start: opt_ts(row, "final_slot_start")?,
@@ -86,7 +88,10 @@ pub async fn insert(pool: &SqlitePool, event: &mut Event) -> anyhow::Result<()> 
     Ok(())
 }
 
-pub async fn find_by_public_id(pool: &SqlitePool, public_id: &str) -> anyhow::Result<Option<Event>> {
+pub async fn find_by_public_id(
+    pool: &SqlitePool,
+    public_id: &str,
+) -> anyhow::Result<Option<Event>> {
     let row = sqlx::query("SELECT * FROM events WHERE public_id = ? AND deleted_at IS NULL")
         .bind(public_id)
         .fetch_optional(pool)
@@ -102,7 +107,10 @@ pub async fn find_by_id(pool: &SqlitePool, id: i64) -> anyhow::Result<Option<Eve
     row.as_ref().map(map_event).transpose()
 }
 
-pub async fn find_by_host_token(pool: &SqlitePool, host_token: &str) -> anyhow::Result<Option<Event>> {
+pub async fn find_by_host_token(
+    pool: &SqlitePool,
+    host_token: &str,
+) -> anyhow::Result<Option<Event>> {
     let row = sqlx::query("SELECT * FROM events WHERE host_token = ? AND deleted_at IS NULL")
         .bind(host_token)
         .fetch_optional(pool)
@@ -110,7 +118,10 @@ pub async fn find_by_host_token(pool: &SqlitePool, host_token: &str) -> anyhow::
     row.as_ref().map(map_event).transpose()
 }
 
-pub async fn find_by_host_tokens(pool: &SqlitePool, host_tokens: &[String]) -> anyhow::Result<Vec<Event>> {
+pub async fn find_by_host_tokens(
+    pool: &SqlitePool,
+    host_tokens: &[String],
+) -> anyhow::Result<Vec<Event>> {
     if host_tokens.is_empty() {
         return Ok(Vec::new());
     }
@@ -291,7 +302,11 @@ pub async fn find_agent_enabled(pool: &SqlitePool) -> anyhow::Result<Vec<Event>>
     rows.iter().map(map_event).collect()
 }
 
-pub async fn update_agent_enabled(pool: &SqlitePool, event_id: i64, enabled: bool) -> anyhow::Result<()> {
+pub async fn update_agent_enabled(
+    pool: &SqlitePool,
+    event_id: i64,
+    enabled: bool,
+) -> anyhow::Result<()> {
     sqlx::query("UPDATE events SET agent_enabled = ? WHERE id = ?")
         .bind(enabled as i64)
         .bind(event_id)

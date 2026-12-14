@@ -88,10 +88,11 @@ pub async fn find_comments_by_event_id(
     pool: &SqlitePool,
     event_id: i64,
 ) -> anyhow::Result<Vec<EventComment>> {
-    let rows = sqlx::query("SELECT * FROM event_comments WHERE event_id = ? ORDER BY created_at ASC")
-        .bind(event_id)
-        .fetch_all(pool)
-        .await?;
+    let rows =
+        sqlx::query("SELECT * FROM event_comments WHERE event_id = ? ORDER BY created_at ASC")
+            .bind(event_id)
+            .fetch_all(pool)
+            .await?;
     rows.iter().map(map_comment).collect()
 }
 
@@ -161,7 +162,10 @@ pub async fn find_template_by_id(
     row.as_ref().map(map_template).transpose()
 }
 
-pub async fn insert_template(pool: &SqlitePool, template: &EventTemplate) -> anyhow::Result<EventTemplate> {
+pub async fn insert_template(
+    pool: &SqlitePool,
+    template: &EventTemplate,
+) -> anyhow::Result<EventTemplate> {
     let now = Utc::now();
     let id: i64 = sqlx::query_scalar(
         r#"

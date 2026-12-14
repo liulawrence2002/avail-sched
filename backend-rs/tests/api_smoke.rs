@@ -13,7 +13,10 @@ async fn test_server() -> TestServer {
         .connect("sqlite::memory:")
         .await
         .expect("in-memory sqlite");
-    sqlx::migrate!("./migrations").run(&pool).await.expect("migrations");
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .expect("migrations");
     let app = routes::router(pool, Config::for_tests());
     TestServer::new(app).expect("test server")
 }
@@ -25,14 +28,13 @@ async fn serves_spa_and_keeps_api_404_json() {
         .connect("sqlite::memory:")
         .await
         .expect("in-memory sqlite");
-    sqlx::migrate!("./migrations").run(&pool).await.expect("migrations");
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .expect("migrations");
     let dir = tempfile::tempdir().expect("tempdir");
     std::fs::write(dir.path().join("index.html"), "<html>goblin-spa</html>").expect("index");
-    let app = routes::router_with_static(
-        pool,
-        Config::for_tests(),
-        Some(dir.path().to_path_buf()),
-    );
+    let app = routes::router_with_static(pool, Config::for_tests(), Some(dir.path().to_path_buf()));
     let server = TestServer::new(app).expect("test server");
 
     let response = server.get("/").await;
@@ -159,7 +161,10 @@ async fn full_event_lifecycle() {
         .json();
     assert_eq!(results["participantCount"], 1);
     assert_eq!(results["topSlots"][0]["yesCount"], 1);
-    assert!(results["topSlots"][0]["canAttend"].as_array().unwrap().is_empty());
+    assert!(results["topSlots"][0]["canAttend"]
+        .as_array()
+        .unwrap()
+        .is_empty());
 
     // host results expose attendee names
     let host: serde_json::Value = server
@@ -167,7 +172,10 @@ async fn full_event_lifecycle() {
         .await
         .json();
     assert_eq!(host["participantDetailsVisible"], true);
-    assert!(!host["topSlots"][0]["canAttend"].as_array().unwrap().is_empty());
+    assert!(!host["topSlots"][0]["canAttend"]
+        .as_array()
+        .unwrap()
+        .is_empty());
 
     // wrong host header is a validation error
     let response = server
@@ -194,7 +202,9 @@ async fn full_event_lifecycle() {
     response.assert_status_conflict();
 
     // ICS download
-    let response = server.get(&format!("/api/events/{public_id}/final.ics")).await;
+    let response = server
+        .get(&format!("/api/events/{public_id}/final.ics"))
+        .await;
     response.assert_status_ok();
     let body = response.text();
     assert!(body.starts_with("BEGIN:VCALENDAR"));
@@ -312,7 +322,10 @@ async fn ai_and_insight_routes_without_a_key() {
         .json(&json!({ "variant": "confirmation" }))
         .await
         .json();
-    assert_eq!(followup, json!({ "available": false, "subject": "", "body": "" }));
+    assert_eq!(
+        followup,
+        json!({ "available": false, "subject": "", "body": "" })
+    );
 
     // Chat without a key answers with the unavailable message and stores nothing.
     let reply: serde_json::Value = server
@@ -377,14 +390,20 @@ async fn ai_and_insight_routes_without_a_key() {
     assert_eq!(series.len(), 2);
 
     let first: serde_json::Value = server
-        .get(&format!("/api/events/{}", series[0]["publicId"].as_str().unwrap()))
+        .get(&format!(
+            "/api/events/{}",
+            series[0]["publicId"].as_str().unwrap()
+        ))
         .await
         .json();
     assert_eq!(first["title"], "Series (#1)");
     assert_eq!(first["startDate"], "2026-02-02");
     assert_eq!(first["endDate"], "2026-02-02");
     let second: serde_json::Value = server
-        .get(&format!("/api/events/{}", series[1]["publicId"].as_str().unwrap()))
+        .get(&format!(
+            "/api/events/{}",
+            series[1]["publicId"].as_str().unwrap()
+        ))
         .await
         .json();
     assert_eq!(second["endDate"], "2026-02-04");
