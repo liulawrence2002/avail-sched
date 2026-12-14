@@ -2,7 +2,7 @@ pub mod ai_routes;
 pub mod auth_routes;
 pub mod event_routes;
 pub mod host_routes;
-pub mod pending;
+pub mod oauth_routes;
 
 use axum::extract::FromRequestParts;
 use axum::http::header;
@@ -83,14 +83,14 @@ pub fn router(pool: SqlitePool, config: Config) -> Router {
             "/api/host/{host_token}/chat",
             get(ai_routes::chat_history).post(ai_routes::chat),
         )
-        .route("/api/host/{host_token}/agent-actions", get(pending::not_implemented))
+        .route("/api/host/{host_token}/agent-actions", get(host_routes::agent_actions))
         .route("/api/host/{host_token}/generate-prep", post(ai_routes::generate_prep))
         .route(
             "/api/host/{host_token}/generate-followup",
             post(ai_routes::generate_followup),
         )
-        .route("/api/events/{public_id}/nudge", post(pending::not_implemented))
-        .route("/api/events/{public_id}/calendar", post(pending::not_implemented))
+        .route("/api/events/{public_id}/nudge", post(event_routes::nudge))
+        .route("/api/events/{public_id}/calendar", post(event_routes::calendar))
         // templates
         .route("/api/templates", get(host_routes::list_templates).post(host_routes::create_template))
         .route(
@@ -104,8 +104,8 @@ pub fn router(pool: SqlitePool, config: Config) -> Router {
         .route("/api/ai/create-series", post(ai_routes::create_series))
         .route("/api/insights", post(ai_routes::get_insights))
         // OAuth
-        .route("/api/oauth/google/url", get(pending::not_implemented))
-        .route("/api/oauth/google/callback", get(pending::not_implemented))
+        .route("/api/oauth/google/url", get(oauth_routes::google_url))
+        .route("/api/oauth/google/callback", get(oauth_routes::google_callback))
         .with_state(AppState { pool, config })
 }
 

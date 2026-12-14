@@ -14,7 +14,8 @@ async fn main() -> anyhow::Result<()> {
     let pool = db::connect(&config.database_url).await?;
     db::migrate(&pool).await?;
 
-    let app = routes::router(pool, config.clone());
+    let app = routes::router(pool.clone(), config.clone());
+    goblin_scheduler::scheduler::spawn(pool, config.clone());
 
     let addr = format!("0.0.0.0:{}", config.port);
     tracing::info!("listening on http://{addr}");

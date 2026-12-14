@@ -1,9 +1,13 @@
+pub mod agent;
 pub mod ai;
 pub mod auth;
 pub mod availability;
+pub mod calendar;
 pub mod chat;
 pub mod email;
 pub mod event;
+pub mod housekeeping;
 pub mod insights;
+pub mod reminder;
 pub mod results;
 pub mod suggestion;

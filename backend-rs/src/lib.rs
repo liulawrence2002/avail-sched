@@ -5,5 +5,6 @@ pub mod error;
 pub mod model;
 pub mod repository;
 pub mod routes;
+pub mod scheduler;
 pub mod service;
 pub mod util;

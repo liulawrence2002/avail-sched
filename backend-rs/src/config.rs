@@ -14,6 +14,11 @@ pub struct Config {
     pub mail_port: u16,
     pub mail_username: String,
     pub mail_password: String,
+    pub housekeeping_enabled: bool,
+    pub housekeeping_retention_days: i64,
+    pub housekeeping_stale_days: i64,
+    pub google_client_id: String,
+    pub google_client_secret: String,
 }
 
 fn env_or(key: &str, default: &str) -> String {
@@ -38,6 +43,11 @@ impl Config {
             mail_port: 1025,
             mail_username: String::new(),
             mail_password: String::new(),
+            housekeeping_enabled: true,
+            housekeeping_retention_days: 30,
+            housekeeping_stale_days: 90,
+            google_client_id: String::new(),
+            google_client_secret: String::new(),
         }
     }
 
@@ -56,6 +66,11 @@ impl Config {
             mail_port: env_or("MAIL_PORT", "1025").parse()?,
             mail_username: env_or("MAIL_USERNAME", ""),
             mail_password: env_or("MAIL_PASSWORD", ""),
+            housekeeping_enabled: env_or("GOBLIN_HOUSEKEEPING_ENABLED", "true") == "true",
+            housekeeping_retention_days: env_or("GOBLIN_HOUSEKEEPING_RETENTION_DAYS", "30").parse()?,
+            housekeeping_stale_days: env_or("GOBLIN_HOUSEKEEPING_STALE_DAYS", "90").parse()?,
+            google_client_id: env_or("GOOGLE_CLIENT_ID", ""),
+            google_client_secret: env_or("GOOGLE_CLIENT_SECRET", ""),
         })
     }
 }

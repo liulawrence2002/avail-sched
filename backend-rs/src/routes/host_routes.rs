@@ -98,6 +98,15 @@ fn template_response(t: EventTemplate) -> EventTemplateResponse {
     }
 }
 
+pub async fn agent_actions(
+    State(state): State<AppState>,
+    Path(host_token): Path<String>,
+) -> ApiResult<Json<Vec<crate::dto::AgentActionResponse>>> {
+    Ok(Json(
+        crate::service::agent::get_agent_actions(&state.pool, &host_token, 20).await?,
+    ))
+}
+
 pub async fn list_templates(State(state): State<AppState>) -> ApiResult<Json<Vec<EventTemplateResponse>>> {
     let templates = misc_repo::find_all_templates(&state.pool).await?;
     Ok(Json(templates.into_iter().map(template_response).collect()))

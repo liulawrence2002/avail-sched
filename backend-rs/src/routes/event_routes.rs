@@ -206,6 +206,63 @@ pub async fn get_comments(
     ))
 }
 
+pub async fn calendar(
+    State(state): State<AppState>,
+    Path(public_id): Path<String>,
+    headers: HeaderMap,
+    Json(req): Json<crate::dto::CalendarRequest>,
+) -> ApiResult<Response> {
+    let host_token = host_token_header(&headers)?;
+    let event = event_service::find_event_by_public_id(&state.pool, &public_id).await?;
+    if host_token != event.host_token {
+        return Err(ApiError::Forbidden("Invalid host token".into()));
+    }
+    if !event.is_finalized() {
+        return Ok((
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": "Event is not finalized" })),
+        )
+            .into_response());
+    }
+    if req.provider_user_id.trim().is_empty() {
+        return Ok((
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({ "error": "providerUserId required" })),
+        )
+            .into_response());
+    }
+    let Some(token) = misc_repo::find_user_token(&state.pool, "google", &req.provider_user_id).await?
+    else {
+        return Ok((
+            StatusCode::UNAUTHORIZED,
+            Json(serde_json::json!({ "error": "Google account not connected" })),
+        )
+            .into_response());
+    };
+    match crate::service::calendar::create_calendar_event(&token, &event).await {
+        Ok(link) => Ok(Json(serde_json::json!({ "calendarLink": link })).into_response()),
+        Err(e) => Ok((
+            StatusCode::BAD_GATEWAY,
+            Json(serde_json::json!({ "error": e.to_string() })),
+        )
+            .into_response()),
+    }
+}
+
+pub async fn nudge(
+    State(state): State<AppState>,
+    Path(public_id): Path<String>,
+    headers: HeaderMap,
+) -> ApiResult<Json<serde_json::Value>> {
+    let host_token = host_token_header(&headers)?;
+    let event = event_service::find_event_by_public_id(&state.pool, &public_id).await?;
+    if host_token != event.host_token {
+        return Err(ApiError::Forbidden("Invalid host token".into()));
+    }
+    let sent = crate::service::reminder::nudge_event(&state.pool, &state.config, &event).await?;
+    Ok(Json(serde_json::json!({ "sent": sent })))
+}
+
 pub async fn post_comment(
     State(state): State<AppState>,
     Path(public_id): Path<String>,
