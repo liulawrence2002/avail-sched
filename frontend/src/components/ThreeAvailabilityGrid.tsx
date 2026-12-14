@@ -16,12 +16,12 @@ function SlotCube({ position, label, weight, onCycleWeight }: Slot3DProps) {
 
   // Determine color based on weight: 1.0 (Yes), 0.5 (Maybe), 0.25 (Possible), 0 (No)
   const color = weight === 1.0 
-    ? '#eab308'  # Gold
+    ? '#eab308'  // Gold
     : weight === 0.5 
-    ? '#a855f7'  # Purple
+    ? '#a855f7'  // Purple
     : weight === 0.25
-    ? '#10b981'  # Emerald
-    : '#334155'; # Slate/Dark
+    ? '#10b981'  // Emerald
+    : '#334155'; // Slate/Dark
 
   useFrame((_, delta) => {
     if (meshRef.current) {
