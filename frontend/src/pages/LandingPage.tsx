@@ -1,12 +1,13 @@
+import { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CinematicHeroBackground from '../components/CinematicHeroBackground';
+import HeroBackground from '../components/HeroBackground';
+import HeroAvailabilityDemo from '../components/HeroAvailabilityDemo';
 import Button from '../components/Button';
-import Card from '../components/Card';
 
 interface Feature {
-  icon: string;
   title: string;
   desc: string;
+  icon: ReactNode;
 }
 
 interface Step {
@@ -15,187 +16,186 @@ interface Step {
   desc: string;
 }
 
+const iconClass = 'w-5 h-5 stroke-current fill-none';
+const iconProps = { strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+
 export default function LandingPage() {
   const navigate = useNavigate();
 
   const features: Feature[] = [
     {
-      icon: '⚡',
-      title: 'Zero Sign-up',
-      desc: 'No accounts, no passwords, no friction. Create and share in seconds.',
+      icon: (
+        <svg className={iconClass} viewBox="0 0 24 24" {...iconProps}>
+          <path d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.03 5.91L7.5 21.5H3v-4.5l7.34-7.22A6 6 0 1118.75 8.25z" />
+        </svg>
+      ),
+      title: 'No account required',
+      desc: 'Create an event from a link. Guests join with a name, nothing else.',
     },
     {
-      icon: '🤝',
-      title: 'Group Friendly',
-      desc: 'One link for your whole crew. Everyone marks availability, you pick the winner.',
+      icon: (
+        <svg className={iconClass} viewBox="0 0 24 24" {...iconProps}>
+          <path d="M4 5h16M4 12h16M4 19h16" />
+          <path d="M8 3v4M14 10v4M17 17v4" />
+        </svg>
+      ),
+      title: 'Everyone on one grid',
+      desc: 'One link for the whole crew. Each person marks their own hours.',
     },
     {
-      icon: '🔒',
-      title: 'Privacy First',
-      desc: 'Minimal data, no tracking, no ads. We store only what scheduling requires.',
+      icon: (
+        <svg className={iconClass} viewBox="0 0 24 24" {...iconProps}>
+          <path d="M4 19V9m5 10V5m5 14v-7m5 7V8" />
+        </svg>
+      ),
+      title: 'Ranked, not guessed',
+      desc: 'Weighted answers surface the slot that actually works, not the loudest voice.',
     },
     {
-      icon: '📅',
-      title: 'ICS Export',
-      desc: 'Download calendar files that work with every major calendar app.',
+      icon: (
+        <svg className={iconClass} viewBox="0 0 24 24" {...iconProps}>
+          <rect x="3.5" y="5" width="17" height="15" rx="2" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
+        </svg>
+      ),
+      title: 'Out to your calendar',
+      desc: 'Finalize a slot and export an ICS file every calendar app understands.',
     },
   ];
 
   const steps: Step[] = [
     {
       num: '01',
-      title: 'Create your event',
-      desc: 'Set a title, choose your time range, and generate a shareable link instantly.',
+      title: 'Create the event',
+      desc: 'Name it, set the days and hours, get a shareable link. No sign-up wall.',
     },
     {
       num: '02',
-      title: 'Share with your crew',
-      desc: 'Send the link via text, email, Slack, or carrier pigeon — whatever works.',
+      title: 'Send one link',
+      desc: 'Everyone marks availability from their phone. The grid keeps it in one place.',
     },
     {
       num: '03',
       title: 'Pick the winner',
-      desc: 'See aggregate availability at a glance, lock in the best slot, export to calendar.',
+      desc: 'Read the ranked results, lock in the best slot, export it to a calendar.',
     },
   ];
 
   return (
     <div className="relative">
-      <section className="relative min-h-[80vh] flex items-center justify-center overflow-hidden">
-        <CinematicHeroBackground />
+      <section className="relative overflow-hidden">
+        <HeroBackground />
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/[0.07] border border-gold/15 text-gold text-xs font-medium mb-6 sm:mb-8 tracking-wide">
-            <span aria-hidden="true">🦎</span>
-            <span>Free. No accounts. No catch.</span>
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-20 lg:pt-24 pb-14 sm:pb-20 lg:pb-24">
+          <div className="grid lg:grid-cols-[1.02fr_0.98fr] gap-12 lg:gap-16 items-center">
+            <div className="animate-fade-up">
+              <p className="eyebrow flex items-center gap-3">
+                <span className="h-px w-8 bg-cream/25" aria-hidden="true" />
+                Group scheduling, minus the group chat
+              </p>
+
+              <h1 className="font-display text-[2.35rem] sm:text-6xl lg:text-[4.1rem] leading-[1.03] tracking-tight text-cream mt-5 text-balance">
+                Find the hour your whole crew can make.
+              </h1>
+
+              <p className="mt-5 sm:mt-6 text-base sm:text-lg text-silver max-w-md leading-relaxed">
+                One link. Everyone marks when they&apos;re free. The best slot rises to the top.
+                No accounts, no app, no twelve-message thread.
+              </p>
+
+              <div className="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <Button variant="primary" size="lg" onClick={() => navigate('/create')}>
+                  Create an event
+                  <span aria-hidden="true">→</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => {
+                    const el = document.getElementById('how-it-works');
+                    el?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >
+                  See how it works
+                </Button>
+              </div>
+
+              <p className="mt-6 text-xs text-silver-dim tracking-wide">
+                No account <span aria-hidden="true" className="mx-2 text-silver-dim/60">·</span> No download
+                <span aria-hidden="true" className="mx-2 text-silver-dim/60">·</span> 30 seconds
+              </p>
+            </div>
+
+            <div className="animate-fade-up lg:justify-self-end w-full max-w-md lg:max-w-none">
+              <HeroAvailabilityDemo />
+            </div>
           </div>
-
-          <h1
-            className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-cream mb-4 sm:mb-5 leading-[1.1] tracking-tight text-balance"
-            style={{ textShadow: '0 2px 24px rgba(10,10,15,0.6)' }}
-          >
-            Find when your
-            <br />
-            <span className="shimmer-text">crew can meet</span>
-          </h1>
-
-          <p
-            className="text-base sm:text-lg md:text-xl text-silver max-w-xl mx-auto mb-8 sm:mb-10 leading-relaxed"
-            style={{ textShadow: '0 1px 10px rgba(10,10,15,0.5)' }}
-          >
-            Create an event, share the link, and let everyone mark their availability.
-            <span className="text-cream-muted"> The goblins handle the rest.</span>
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => navigate('/create')}
-              className="w-full sm:w-auto min-w-[180px]"
-            >
-              <span>Create an Event</span>
-              <span aria-hidden="true" className="ml-0.5">→</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="lg"
-              onClick={() => {
-                const el = document.getElementById('how-it-works');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="w-full sm:w-auto"
-            >
-              How it works
-            </Button>
-          </div>
-
-          <p className="mt-5 text-xs text-silver-dim">
-            No credit card. No registration. Takes 30 seconds.
-          </p>
         </div>
       </section>
 
-      <section className="relative z-10 py-16 sm:py-20">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 sm:mb-12">
-            <h2 className="font-display text-2xl sm:text-3xl text-cream mb-2 tracking-tight">
-              Why Goblin Scheduler
-            </h2>
-            <p className="text-silver text-sm sm:text-base">
-              Scheduling should not feel like herding cats. Or goblins.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {features.map((f, i) => (
-              <Card
-                key={i}
-                padding="md"
-                border="default"
-                className="flex items-start gap-4"
-              >
-                <span className="text-xl flex-shrink-0 mt-0.5 select-none" aria-hidden="true">
-                  {f.icon}
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold text-cream mb-1 leading-snug">
-                    {f.title}
-                  </h3>
-                  <p className="text-sm text-silver leading-relaxed">
-                    {f.desc}
-                  </p>
-                </div>
-              </Card>
+      <section aria-label="Why Goblin Scheduler">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 py-12 sm:py-16">
+            {features.map((f) => (
+              <div key={f.title} className="border-t border-line pt-5">
+                <div className="text-cream-muted">{f.icon}</div>
+                <h2 className="mt-4 text-sm font-semibold text-cream">{f.title}</h2>
+                <p className="mt-1.5 text-sm text-silver leading-relaxed">{f.desc}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section
-        id="how-it-works"
-        className="relative z-10 py-16 sm:py-20 border-t border-white/[0.06]"
-      >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-10 sm:mb-12">
-            <h2 className="font-display text-2xl sm:text-3xl text-cream mb-2 tracking-tight">
-              How it works
+      <section id="how-it-works" className="border-t border-line scroll-mt-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+          <div className="max-w-xl">
+            <p className="eyebrow">How it works</p>
+            <h2 className="font-display text-3xl sm:text-4xl text-cream mt-3 tracking-tight">
+              Three steps, one link.
             </h2>
-            <p className="text-silver text-sm sm:text-base">
-              Three steps. No headaches.
+            <p className="text-silver mt-3 text-sm sm:text-base leading-relaxed">
+              The grid does the coordinating. The goblins do the counting.
             </p>
           </div>
 
-          <div className="space-y-2">
+          <ol className="mt-12 grid md:grid-cols-3 gap-10 md:gap-8 border-t border-line">
             {steps.map((step, i) => (
-              <Card
-                key={i}
-                padding="md"
-                border="default"
-                className="flex items-center gap-4 sm:gap-6"
-              >
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-gold/[0.07] border border-gold/15 flex items-center justify-center">
-                  <span className="text-xs font-semibold text-gold tracking-wide">
-                    {step.num}
-                  </span>
-                </div>
-
-                <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-1 sm:gap-6 items-center">
-                  <h3 className="text-sm font-semibold text-cream leading-snug">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm text-silver leading-relaxed">
-                    {step.desc}
-                  </p>
-                </div>
-              </Card>
+              <li key={step.num} className={`pt-6 ${i > 0 ? 'md:border-l md:border-line md:pl-8' : ''}`}>
+                <span className="font-display text-4xl text-cream/20 select-none" aria-hidden="true">
+                  {step.num}
+                </span>
+                <h3 className="mt-4 text-base font-semibold text-cream">{step.title}</h3>
+                <p className="mt-2 text-sm text-silver leading-relaxed">{step.desc}</p>
+              </li>
             ))}
-          </div>
+          </ol>
+        </div>
+      </section>
 
-          <div className="mt-10 flex justify-start">
-            <Button variant="primary" size="md" onClick={() => navigate('/create')}>
-              Get Started — It&apos;s Free
-            </Button>
+      <section className="pb-16 sm:pb-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="panel shadow-raised relative overflow-hidden px-6 py-12 sm:py-16 text-center">
+            <div
+              className="absolute inset-0 pointer-events-none"
+              aria-hidden="true"
+              style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(211,178,95,0.08) 0%, transparent 60%)' }}
+            />
+            <div className="relative">
+              <p className="eyebrow">No accounts. No apps.</p>
+              <h2 className="font-display text-3xl sm:text-4xl text-cream mt-3 tracking-tight text-balance">
+                Start with a link, not an account.
+              </h2>
+              <p className="text-silver mt-3 max-w-md mx-auto text-sm sm:text-base leading-relaxed">
+                Set up an event in about thirty seconds. Share it. Let the crew answer.
+              </p>
+              <div className="mt-8 flex justify-center">
+                <Button variant="primary" size="lg" onClick={() => navigate('/create')}>
+                  Create an event
+                  <span aria-hidden="true">→</span>
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

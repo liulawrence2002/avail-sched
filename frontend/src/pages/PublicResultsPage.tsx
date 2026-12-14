@@ -101,7 +101,7 @@ export default function PublicResultsPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 sm:py-12">
-      <Card padding="xl" border="gold" shadow="stage">
+      <Card padding="xl" border="strong" shadow="stage">
         <h1 className="font-display text-2xl sm:text-3xl text-cream mb-2">
           {event?.title || 'Event Results'}
         </h1>
@@ -124,7 +124,7 @@ export default function PublicResultsPage() {
                 href={event.meetingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sapphire/10 border border-sapphire/20 text-xs text-sapphire-bright hover:bg-sapphire/20 transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-cream/[0.03] border border-line text-xs text-cream-muted hover:text-cream hover:border-line-strong transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -141,10 +141,10 @@ export default function PublicResultsPage() {
         </div>
 
         {finalSelection && (
-          <div className="mb-6 p-4 rounded-xl bg-gold/10 border border-gold/20">
+          <div className="mb-6 p-4 rounded-xl bg-emerald/10 border border-emerald/30">
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-gold">🏆</span>
-              <span className="text-sm font-semibold text-gold">Finalized!</span>
+              <span className="text-jade" aria-hidden="true">✓</span>
+              <span className="text-sm font-semibold text-jade">Finalized</span>
             </div>
             <p className="text-sm text-cream">
               The host selected:{' '}
@@ -168,10 +168,10 @@ export default function PublicResultsPage() {
               return (
                 <div
                   key={slot.slotStartUtc}
-                  className={`p-4 rounded-xl border transition-all ${
+                  className={`p-4 rounded-xl border transition-colors ${
                     isBest
-                      ? 'bg-gold/5 border-gold/30'
-                      : 'bg-charcoal/40 border-white/5'
+                      ? 'bg-cream/[0.05] border-line-strong'
+                      : 'bg-charcoal/40 border-line'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-4 mb-3">
@@ -179,7 +179,7 @@ export default function PublicResultsPage() {
                       <div className="text-sm font-medium text-cream flex items-center gap-2">
                         {dateStr}
                         {isBest && (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold uppercase tracking-wider">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cream/10 text-cream uppercase tracking-wider border border-line">
                             Best
                           </span>
                         )}
@@ -197,7 +197,7 @@ export default function PublicResultsPage() {
                   <div className="w-full h-2 bg-charcoal-light rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        isBest ? 'bg-gold' : 'bg-emerald-muted'
+                        isBest ? 'bg-cream' : 'bg-emerald-muted'
                       }`}
                       style={{ width: `${slot.percentOfMax || 0}%` }}
                     />
@@ -206,7 +206,7 @@ export default function PublicResultsPage() {
                   <div className="mt-3 flex flex-wrap gap-2 text-xs text-silver-dim">
                     <span className="px-2 py-0.5 rounded bg-emerald/10 text-jade">{slot.yesCount || 0} yes</span>
                     <span className="px-2 py-0.5 rounded bg-sapphire/10 text-sapphire-bright">{slot.maybeCount || 0} maybe</span>
-                    <span className="px-2 py-0.5 rounded bg-gold/5 text-gold">{slot.bribeCount || 0} possible</span>
+                    <span className="px-2 py-0.5 rounded bg-cream/[0.06] text-cream-muted">{slot.bribeCount || 0} possible</span>
                     <span className="px-2 py-0.5 rounded bg-ruby/10 text-crimson">{slot.noCount || 0} no</span>
                   </div>
                 </div>

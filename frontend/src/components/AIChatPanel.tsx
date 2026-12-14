@@ -49,14 +49,13 @@ export default function AIChatPanel({ hostToken, onClose }: AIChatPanelProps) {
   };
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-96 flex flex-col bg-[#111118] border-l border-white/10 shadow-2xl">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+    <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-96 flex flex-col bg-ink border-l border-line shadow-raised">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-line">
         <div className="flex items-center gap-2">
-          <span className="text-lg">🤖</span>
-          <span className="font-display text-cream font-medium">AI Assistant</span>
-          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-gold/15 text-gold uppercase tracking-widest border border-gold/20">AI</span>
+          <span className="font-display text-cream font-medium">Assistant</span>
+          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cream/10 text-cream-muted uppercase tracking-widest border border-line">AI</span>
         </div>
-        <button onClick={onClose} className="text-silver hover:text-cream transition-colors p-1">✕</button>
+        <button onClick={onClose} className="text-silver hover:text-cream transition-colors p-1" aria-label="Close assistant">✕</button>
       </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
@@ -74,7 +73,7 @@ export default function AIChatPanel({ hostToken, onClose }: AIChatPanelProps) {
         )}
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[85%] px-3 py-2 rounded-xl text-sm leading-relaxed whitespace-pre-wrap ${msg.role === 'user' ? 'bg-gold/15 text-cream border border-gold/20' : 'bg-charcoal/60 text-cream-muted border border-white/5'}`}>
+            <div className={`max-w-[85%] px-3 py-2 rounded-xl text-sm leading-relaxed whitespace-pre-wrap ${msg.role === 'user' ? 'bg-cream/[0.08] text-cream border border-line' : 'bg-charcoal/60 text-cream-muted border border-line'}`}>
               {msg.content}
             </div>
           </div>
@@ -86,7 +85,7 @@ export default function AIChatPanel({ hostToken, onClose }: AIChatPanelProps) {
         )}
       </div>
 
-      <div className="px-4 py-3 border-t border-white/10">
+      <div className="px-4 py-3 border-t border-line">
         <div className="flex gap-2">
           <input
             type="text"
@@ -94,7 +93,8 @@ export default function AIChatPanel({ hostToken, onClose }: AIChatPanelProps) {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') handleSend(); }}
             placeholder="Ask about your event..."
-            className="flex-1 px-3 py-2 rounded-lg bg-charcoal/60 border border-white/10 text-cream text-sm placeholder-silver-dim/60 focus:outline-none focus:border-gold/50 transition-colors"
+            aria-label="Ask about your event"
+            className="field flex-1 !py-2"
             disabled={loading}
           />
           <Button variant="primary" size="sm" onClick={handleSend} disabled={!input.trim() || loading}>Send</Button>

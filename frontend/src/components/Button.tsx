@@ -25,24 +25,24 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const baseStyles =
-    'inline-flex items-center justify-center gap-1.5 font-medium transition-all duration-150 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold focus-visible:ring-offset-1 focus-visible:ring-offset-void';
+    'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/70 focus-visible:ring-offset-2 focus-visible:ring-offset-void';
 
   const sizeStyles = {
-    sm: 'px-3 py-1.5 text-sm h-8',
-    md: 'px-4 py-2 text-sm h-10',
-    lg: 'px-6 py-2.5 text-base h-12',
+    sm: 'px-3 text-sm h-9',
+    md: 'px-4 text-sm h-10',
+    lg: 'px-6 text-[15px] h-12',
   };
 
   const variantStyles = {
     primary: 'btn-primary',
-    secondary: 'bg-indigo-600/20 text-indigo-200 border border-indigo-500/30 hover:bg-indigo-600/30',
-    danger: 'bg-pink-600 text-white hover:bg-pink-700',
-    ghost: 'bg-transparent border border-white/10 text-slate-200 hover:bg-white/5 hover:border-white/20',
-    goldGhost: 'bg-transparent border border-indigo-400/30 text-indigo-300 hover:bg-indigo-500/10 hover:border-indigo-400/50',
+    secondary: 'bg-charcoal-light text-cream border border-line hover:border-line-strong hover:bg-[#2B2721]',
+    danger: 'bg-ruby text-cream border border-ruby-bright hover:bg-ruby-bright',
+    ghost: 'bg-transparent text-cream-muted border border-line hover:text-cream hover:border-line-strong hover:bg-cream/[0.04]',
+    goldGhost: 'bg-cream/[0.03] text-cream-muted border border-line hover:text-cream hover:border-line-strong hover:bg-cream/[0.06]',
   };
 
-  const stateStyles = disabled || loading ? 'opacity-50 cursor-not-allowed active:scale-100' : '';
-  const activeStyles = !(disabled || loading) ? 'active:scale-[0.98]' : '';
+  const stateStyles = disabled || loading ? 'opacity-45 cursor-not-allowed' : '';
+  const activeStyles = !(disabled || loading) ? 'active:translate-y-px' : '';
   const computedVariant = success ? 'primary' : error ? 'danger' : variant;
 
   return (

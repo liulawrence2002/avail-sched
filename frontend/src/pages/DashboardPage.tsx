@@ -45,17 +45,20 @@ interface StatCardProps {
 }
 
 function StatCard({ label, value, sub, color = 'gold' }: StatCardProps) {
-  const colorMap: Record<string, string> = {
-    gold: 'text-gold',
-    emerald: 'text-jade',
-    sapphire: 'text-sapphire-bright',
-    crimson: 'text-crimson',
+  const dotMap: Record<string, string> = {
+    gold: 'bg-cream',
+    emerald: 'bg-jade',
+    sapphire: 'bg-sapphire-bright',
+    crimson: 'bg-crimson',
   };
   return (
     <Card padding="md" border="subtle" className="flex flex-col">
-      <span className="text-xs text-silver-dim uppercase tracking-wider">{label}</span>
-      <span className={`text-2xl font-playfair font-bold ${colorMap[color]} mt-1`}>{value}</span>
-      {sub && <span className="text-xs text-ink-400 mt-1">{sub}</span>}
+      <span className="flex items-center gap-1.5 text-xs text-silver-dim uppercase tracking-wider">
+        <span className={`w-1.5 h-1.5 rounded-full ${dotMap[color]}`} aria-hidden="true" />
+        {label}
+      </span>
+      <span className="text-2xl font-display font-bold text-cream mt-1 tabular-nums">{value}</span>
+      {sub && <span className="text-xs text-silver-dim mt-1">{sub}</span>}
     </Card>
   );
 }
@@ -184,7 +187,7 @@ export default function DashboardPage() {
             key={evt.hostToken}
             padding="md"
             border="subtle"
-            className="cursor-pointer hover:border-gold/30 transition-colors"
+            className="hover:border-line-strong transition-colors"
             onClick={() => navigate(`/host/${evt.hostToken}`)}
           >
             <div className="flex items-center justify-between">
@@ -209,7 +212,7 @@ export default function DashboardPage() {
                   )}
                 </div>
               </div>
-              <span className="text-gold text-sm">→</span>
+              <span className="text-silver text-sm" aria-hidden="true">→</span>
             </div>
           </Card>
         ))}

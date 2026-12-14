@@ -45,10 +45,10 @@ export default function NLParseBanner({ onParsed, aiAvailable }: NLParseBannerPr
   };
 
   return (
-    <div className="bg-charcoal/30 border border-gold/10 rounded-xl p-4 mb-6">
+    <div className="bg-ink/60 border border-line rounded-xl p-4 mb-6">
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-sm font-medium text-gold">Describe your event in plain English</span>
-        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-gold/15 text-gold uppercase tracking-widest border border-gold/20">AI</span>
+        <span className="text-sm font-medium text-cream">Describe your event in plain English</span>
+        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cream/10 text-cream-muted uppercase tracking-widest border border-line">AI</span>
       </div>
       <div className="flex gap-2">
         <input
@@ -57,7 +57,8 @@ export default function NLParseBanner({ onParsed, aiAvailable }: NLParseBannerPr
           onChange={(e) => { setText(e.target.value); setError(null); setSuccess(false); }}
           onKeyDown={(e) => { if (e.key === 'Enter') handleParse(); }}
           placeholder='e.g., "Team lunch next Tuesday-Thursday 12-2pm, 30 min slots"'
-          className="flex-1 px-4 py-2.5 rounded-lg bg-charcoal/60 border border-white/10 text-cream text-sm placeholder-silver-dim/60 focus:outline-none focus:border-gold/50 transition-colors"
+          aria-label="Describe your event in plain English"
+          className="field flex-1"
         />
         <Button variant="goldGhost" size="sm" onClick={handleParse} loading={loading} disabled={!text.trim()}>
           {success ? 'Filled!' : 'Parse'}

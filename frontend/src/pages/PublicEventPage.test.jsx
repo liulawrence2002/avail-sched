@@ -160,8 +160,8 @@ describe('PublicEventPage', () => {
     expect(slotButtons.length).toBeGreaterThanOrEqual(3);
 
     const firstSlot = slotButtons[0];
-    // Initial state is "Nope"
-    expect(firstSlot.textContent).toContain('Nope');
+    // Untouched slots read as unanswered, and are never saved as "no"
+    expect(firstSlot.textContent).toContain('Not answered');
 
     // Click once → cycles to "Definitely"
     await userEvent.click(firstSlot);

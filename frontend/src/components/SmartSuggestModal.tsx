@@ -56,20 +56,28 @@ export default function SmartSuggestModal({ hostToken, timezone, onClose, onPick
     load();
   }, [hostToken, aiToggle]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-[#141416] border border-gold/20 rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="smart-suggest-title" className="panel shadow-raised p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <h3 className="text-xl font-display font-bold text-gold">✨ Smart Suggest</h3>
-            {aiEnhanced && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-gold/15 text-gold uppercase tracking-widest border border-gold/20">AI</span>}
+            <h3 id="smart-suggest-title" className="text-xl font-display font-bold text-cream">Smart Suggest</h3>
+            {aiEnhanced && <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cream/10 text-cream-muted uppercase tracking-widest border border-line">AI</span>}
           </div>
-          <button onClick={onClose} className="text-silver hover:text-cream transition-colors">✕</button>
+          <button onClick={onClose} className="text-silver hover:text-cream transition-colors" aria-label="Close suggestions">✕</button>
         </div>
 
         <div className="mb-4">
           <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={aiToggle} onChange={(e) => setAiToggle(e.target.checked)} className="accent-gold" />
+            <input type="checkbox" checked={aiToggle} onChange={(e) => setAiToggle(e.target.checked)} className="accent-cream" />
             <span className="text-sm text-cream-muted">Enhance with AI</span>
           </label>
         </div>
@@ -84,13 +92,13 @@ export default function SmartSuggestModal({ hostToken, timezone, onClose, onPick
           <div className="space-y-3">
             {suggestions.map((s, i) => {
               const { dateStr, timeStr } = formatSlotLocal(s.slotStartUtc, timezone);
-              const rankColor = i === 0 ? 'border-gold/40 bg-gold/10' : 'border-white/10 bg-charcoal/40';
-              const confidenceColor = s.confidenceScore >= 85 ? 'text-jade' : s.confidenceScore >= 60 ? 'text-gold' : 'text-crimson';
+              const rankColor = i === 0 ? 'border-line-strong bg-cream/[0.06]' : 'border-line bg-charcoal/40';
+              const confidenceColor = s.confidenceScore >= 85 ? 'text-jade' : s.confidenceScore >= 60 ? 'text-cream-muted' : 'text-crimson';
               return (
                 <div key={s.slotStartUtc} className={`border rounded-xl p-4 ${rankColor}`}>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-lg font-bold text-gold">#{i + 1}</span>
+                      <span className="text-lg font-bold text-cream tabular-nums">#{i + 1}</span>
                       <span className="font-medium text-cream">{dateStr}</span>
                       <span className="text-sm text-silver">{timeStr}</span>
                     </div>
@@ -100,7 +108,7 @@ export default function SmartSuggestModal({ hostToken, timezone, onClose, onPick
                   <div className="flex items-center gap-3 text-xs text-silver mb-3">
                     <span className="text-jade">✓ {s.yesCount} definitely</span>
                     <span className="text-sapphire-bright">~ {s.maybeCount} probably</span>
-                    <span className="text-gold">? {s.bribeCount} if needed</span>
+                    <span className="text-cream-muted">? {s.bribeCount} if needed</span>
                     {s.noCount > 0 && <span className="text-crimson">✕ {s.noCount} no</span>}
                   </div>
                   <Button variant={i === 0 ? 'primary' : 'ghost'} size="sm" onClick={() => onPick(s.slotStartUtc)}>Pick This Slot</Button>

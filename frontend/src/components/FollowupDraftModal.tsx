@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { generateFollowup } from '../api';
 import Button from './Button';
 
@@ -47,20 +47,28 @@ export default function FollowupDraftModal({ hostToken, onClose }: FollowupDraft
     }
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-[#141416] border border-gold/20 rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="followup-title" className="panel shadow-raised p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xl font-display font-bold text-gold">Draft Follow-up</h3>
-          <button onClick={onClose} className="text-silver hover:text-cream transition-colors">✕</button>
+          <h3 id="followup-title" className="text-xl font-display font-bold text-cream">Draft follow-up</h3>
+          <button onClick={onClose} className="text-silver hover:text-cream transition-colors" aria-label="Close draft follow-up">✕</button>
         </div>
 
         <div className="flex gap-2 mb-4">
-          <button onClick={() => { setVariant('confirmation'); setResult(null); }} className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${variant === 'confirmation' ? 'bg-gold/15 text-gold border border-gold/30' : 'bg-charcoal/40 text-silver border border-white/5 hover:border-white/10'}`}>
+          <button onClick={() => { setVariant('confirmation'); setResult(null); }} className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${variant === 'confirmation' ? 'bg-cream/10 text-cream border border-line-strong' : 'bg-charcoal/40 text-silver border border-line hover:border-line-strong'}`}>
             Confirmation
           </button>
-          <button onClick={() => { setVariant('thankyou'); setResult(null); }} className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${variant === 'thankyou' ? 'bg-gold/15 text-gold border border-gold/30' : 'bg-charcoal/40 text-silver border border-white/5 hover:border-white/10'}`}>
-            Thank You
+          <button onClick={() => { setVariant('thankyou'); setResult(null); }} className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${variant === 'thankyou' ? 'bg-cream/10 text-cream border border-line-strong' : 'bg-charcoal/40 text-silver border border-line hover:border-line-strong'}`}>
+            Thank you
           </button>
         </div>
 

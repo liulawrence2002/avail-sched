@@ -5,9 +5,9 @@ import Card from './Card';
 import type { InsightDto } from '../types';
 
 const SEVERITY_STYLES: Record<string, string> = {
-  success: 'border-emerald/30 bg-emerald/5',
-  warning: 'border-gold/30 bg-gold/5',
-  info: 'border-sapphire/30 bg-sapphire/5',
+  success: 'border-emerald/40 bg-emerald/5',
+  warning: 'border-line-strong bg-cream/[0.04]',
+  info: 'border-sapphire/40 bg-sapphire/5',
 };
 
 const SEVERITY_ICONS: Record<string, string> = {
@@ -18,7 +18,7 @@ const SEVERITY_ICONS: Record<string, string> = {
 
 const SEVERITY_COLORS: Record<string, string> = {
   success: 'text-jade',
-  warning: 'text-gold',
+  warning: 'text-cream-muted',
   info: 'text-sapphire-bright',
 };
 
@@ -78,7 +78,7 @@ export default function InsightsPanel({ hostTokens }: { hostTokens: string[] }) 
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                {ins.actionLabel && <span className="text-xs text-gold">{ins.actionLabel} →</span>}
+                {ins.actionLabel && <span className="text-xs text-cream-muted">{ins.actionLabel} →</span>}
                 <button onClick={(e) => { e.stopPropagation(); dismiss(originalIdx); }} className="text-xs text-silver-dim hover:text-cream transition-colors" title="Dismiss">✕</button>
               </div>
             </div>

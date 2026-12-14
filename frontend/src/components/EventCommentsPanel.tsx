@@ -50,7 +50,7 @@ export default function EventCommentsPanel({ publicId, participantToken, hostTok
     try {
       const res = await postEventComment(publicId, token, text, isHost);
       if (res.data) {
-        setComments(prev => [...prev, res.data!]);
+        setComments((prev) => [...prev, res.data!]);
       }
       setContent('');
       setError(null);
@@ -67,27 +67,32 @@ export default function EventCommentsPanel({ publicId, participantToken, hostTok
   }
 
   return (
-    <div className="bg-[#141416] border border-gold/20 rounded-2xl p-6 shadow-lg">
-      <h3 className="text-xl font-display font-bold text-gold mb-4">💬 Discussion</h3>
+    <section className="panel p-5 sm:p-6" aria-label="Discussion">
+      <div className="flex items-baseline justify-between gap-3 mb-4">
+        <h2 className="font-display text-lg text-cream">Discussion</h2>
+        <span className="text-xs text-silver-dim">
+          {comments.length} {comments.length === 1 ? 'message' : 'messages'}
+        </span>
+      </div>
 
       {loading ? (
-        <div className="text-silver text-center py-6">Loading comments...</div>
+        <div className="text-silver text-sm text-center py-6">Loading comments…</div>
       ) : (
         <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 mb-4">
           {comments.length === 0 ? (
-            <div className="text-silver text-center py-8 italic">No comments yet. Start the conversation!</div>
+            <div className="text-silver text-sm text-center py-8">No comments yet. Start the conversation.</div>
           ) : (
-            comments.map(c => (
+            comments.map((c) => (
               <div key={c.id} className="flex gap-3">
-                <div className="w-8 h-8 rounded-full bg-gold/20 flex items-center justify-center text-gold text-sm font-bold shrink-0">
+                <div className="w-8 h-8 rounded-full bg-charcoal-light border border-line flex items-center justify-center text-cream-muted text-xs font-semibold shrink-0">
                   {c.authorName.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-cream">{c.authorName}</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-sm font-medium text-cream">{c.authorName}</span>
                     <span className="text-xs text-silver-dim">{formatTime(c.createdAt)}</span>
                   </div>
-                  <p className="text-sm text-silver mt-0.5 whitespace-pre-wrap">{c.content}</p>
+                  <p className="text-sm text-silver mt-0.5 whitespace-pre-wrap leading-relaxed">{c.content}</p>
                 </div>
               </div>
             ))
@@ -101,18 +106,23 @@ export default function EventCommentsPanel({ publicId, participantToken, hostTok
           <input
             type="text"
             value={content}
-            onChange={e => setContent(e.target.value)}
-            placeholder="Write a comment..."
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="Write a comment…"
             maxLength={4000}
-            className="flex-1 bg-[#0f0f10] border border-gold/20 rounded-lg px-4 py-2.5 text-sm text-cream placeholder-silver-dim focus:outline-none focus:border-gold/50 transition-colors"
+            aria-label="Write a comment"
+            className="field flex-1 !py-2.5"
           />
-          <button type="submit" disabled={posting || !content.trim()} className="bg-gold text-void px-4 py-2.5 rounded-lg font-semibold text-sm hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
-            {posting ? '...' : 'Send'}
+          <button
+            type="submit"
+            disabled={posting || !content.trim()}
+            className="px-4 py-2.5 rounded-lg border border-line-strong bg-cream/[0.06] text-cream text-sm font-medium hover:bg-cream/[0.1] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            {posting ? '…' : 'Send'}
           </button>
         </form>
       )}
 
       {error && <p className="text-crimson text-xs mt-2">{error}</p>}
-    </div>
+    </section>
   );
 }

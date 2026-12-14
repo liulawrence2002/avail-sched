@@ -1,72 +1,100 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        // Deep backgrounds — neutral, engineered
-        void: '#0a0a0f',
-        ink: '#111118',
-        charcoal: '#1a1a24',
-        'charcoal-light': '#222230',
+        // Warm neutral scale. Every surface is a step on one ramp from
+        // near-black to cream, so nothing fights the gold.
+        void: '#0B0A08',
+        ink: '#12110E',
+        charcoal: '#1A1815',
+        'charcoal-light': '#24211C',
 
-        // Primary accent — gold as metal, not primary color
+        // The action accent. Gold is reserved for the one primary action
+        // on a screen (plus the brand wordmark); it is never decoration.
         gold: {
-          DEFAULT: '#d4af37',
-          bright: '#e4c25a',
-          muted: '#c9a84c',
-          dark: '#a68a2e',
-          dim: '#6b5b1e',
+          DEFAULT: '#D3B25F',
+          bright: '#E6CA86',
+          muted: '#B99A4E',
+          dark: '#8A7136',
+          dim: '#4C4022',
         },
 
-        // Secondary accents — controlled use
+        // Availability semantics. Tints stay dark; text variants below
+        // are tuned to pass AA on void.
         emerald: {
-          DEFAULT: '#2d5a3d',
-          bright: '#3d7a52',
-          muted: '#4a9b6b',
-          dark: '#1e3d2a',
+          DEFAULT: '#24503B',
+          bright: '#2F6A4C',
+          muted: '#4E8F6C',
+          dark: '#163327',
         },
         ruby: {
-          DEFAULT: '#8b1c3b',
-          bright: '#a8254a',
-          muted: '#c44b4b',
-          dark: '#5c1227',
+          DEFAULT: '#5E1F2B',
+          bright: '#7A2836',
+          muted: '#A64B57',
+          dark: '#3D141C',
         },
         sapphire: {
-          DEFAULT: '#1e3a5f',
-          bright: '#2e5282',
-          dark: '#142840',
+          DEFAULT: '#1E3448',
+          bright: '#8FB0CE',
+          dark: '#142433',
         },
 
-        // Text — tighter opacity scale
-        cream: '#f5f0e1',
-        'cream-muted': '#b8b3a8',
-        silver: '#8a8780',
-        'silver-dim': '#5c5954',
+        // Text ramp. silver-dim is 5.1:1 on void and 4.5:1 on charcoal.
+        cream: '#F2EDE1',
+        'cream-muted': '#CFC8B8',
+        silver: '#A6A196',
+        'silver-dim': '#85827A',
+
+        // Hairlines, so borders are one decision instead of an opacity
+        // guess at every call site.
+        line: 'rgba(242, 237, 225, 0.08)',
+        'line-strong': 'rgba(242, 237, 225, 0.16)',
 
         // Utility
-        jade: '#4a9b6b',
-        crimson: '#c44b4b',
+        jade: '#7FB79A',
+        crimson: '#E08A8A',
       },
       fontFamily: {
         display: ['"Playfair Display"', 'Georgia', 'serif'],
         body: ['"Inter"', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       boxShadow: {
-        /* Subtle, controlled — no glow bombs */
-        'product': '0 1px 3px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.04)',
-        'product-hover': '0 4px 12px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06)',
+        // Solid-surface depth: a 1px top highlight and a restrained drop.
+        product: 'inset 0 1px 0 0 rgba(242,237,225,0.04), 0 1px 2px rgba(0,0,0,0.5)',
+        'product-hover': 'inset 0 1px 0 0 rgba(242,237,225,0.06), 0 10px 28px -14px rgba(0,0,0,0.75)',
+        raised: 'inset 0 1px 0 0 rgba(242,237,225,0.05), 0 18px 48px -24px rgba(0,0,0,0.85)',
       },
       borderRadius: {
-        /* Tighter scale — tooling, not pillows */
-        'sm': '6px',
-        'DEFAULT': '8px',
-        'lg': '10px',
-        'xl': '12px',
-        '2xl': '14px',
+        // Tighter scale: tooling, not pillows.
+        sm: '4px',
+        DEFAULT: '6px',
+        md: '8px',
+        lg: '10px',
+        xl: '12px',
+        '2xl': '16px',
+        '3xl': '20px',
+      },
+      keyframes: {
+        'fade-up': {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-4px)' },
+        },
+        shimmer: {
+          to: { backgroundPosition: '-200% center' },
+        },
       },
       animation: {
-        'pulse-slow': 'pulse 4s ease-in-out infinite',
+        'pulse-slow': 'pulse 5s ease-in-out infinite',
+        'fade-up': 'fade-up 0.45s ease-out both',
+        float: 'float 5s ease-in-out infinite',
+        shimmer: 'shimmer 2.4s linear infinite',
       },
     },
   },
