@@ -1,182 +1,40 @@
 # Goblin Scheduler
 
-[![CI](https://github.com/liulawrence2002/avail-sched/actions/workflows/ci.yml/badge.svg)](https://github.com/liulawrence2002/avail-sched/actions/workflows/ci.yml)
+Group availability app for dinners, clubs, workshops and small teams. Create one shareable event, guests mark when they can make it without an account, and the host locks the winning time and exports it to a calendar.
 
-Goblin Scheduler is a group availability app for dinners, clubs, workshops, and lightweight teams. You create one shareable event page, guests mark availability with no accounts, and the host locks the final time and exports it to calendar.
+One Rust binary and one SQLite file. No Docker, no JVM, no database server.
 
-This README is Docker-first and written for people who are new to Docker.
+## Stack
 
-## Overview
+| Layer | Technology |
+| --- | --- |
+| Backend | Rust, axum, sqlx |
+| Database | SQLite (embedded, file-based) |
+| Frontend | React 18, Vite, TailwindCSS |
+| Auth | Argon2 password hashing, JWT bearer tokens |
 
-The app has 3 parts:
-
-- `frontend`: the website people visit
-- `backend`: the API that stores events and calculates results
-- `postgres`: the database that keeps your event data
-
-When you run the full stack in Docker, Docker creates:
-
-- containers: the running instances of the app
-- images: the built app packages Docker starts from
-- volumes: persistent storage for the database
-
-For this project, the main Docker volume is:
-
-- `infra_goblin_postgres_data`
-
-That volume is important because it stores your local Postgres data. If you remove it, your local events are deleted.
-
-## What The App Does
-
-- Create an event with a date range, daily hours, timezone, and duration
-- Share one public link with guests
-- Let guests join with a name only and save availability
-- Show ranked results based on weighted responses
-- Let the host finalize one winning slot
-- Export the final choice as an `.ics` calendar file
-
-## Repo Layout
-
-```text
-avail-sched/
-|-- backend/   Spring Boot REST API
-|-- frontend/  React SPA
-|-- infra/     Docker Compose config
-|-- QUICK_START.md
-`-- README.md
-```
-
-## Docker Resources In This Project
-
-When the full Docker stack is running, you will usually see:
-
-- container `goblin-frontend`
-- container `goblin-backend`
-- container `goblin-postgres`
-- image `infra-frontend`
-- image `infra-backend`
-- image `postgres:16-alpine`
-- volume `infra_goblin_postgres_data`
-
-## Quick Docker Start
-
-From the repo root:
+## Run the whole app as one binary
 
 ```powershell
-docker compose -f infra/docker-compose.yml --profile fullstack up --build -d
+cd frontend
+npm install
+npm run build
+cd ../backend-rs
+cargo run --release
 ```
 
-Open:
+Open http://localhost:8080. The Rust server serves both the API and the built frontend.
 
-- Frontend: http://localhost:3001
-- Backend API: http://localhost:8080
-- Backend health: http://localhost:8080/actuator/health
-- Swagger UI through frontend: http://localhost:3001/swagger-ui.html
+## Develop with hot reload
 
-## Safe Docker Commands
-
-### Start or rebuild the latest app
-
-Use this when you want Docker to rebuild the frontend and backend from your current code:
+Terminal 1, the API:
 
 ```powershell
-docker compose -f infra/docker-compose.yml --profile fullstack up --build -d
+cd backend-rs
+cargo run
 ```
 
-### Stop the app but keep your database data
-
-Use this most of the time:
-
-```powershell
-docker compose -f infra/docker-compose.yml --profile fullstack down
-```
-
-This stops and removes the containers and network, but keeps your Postgres volume.
-
-### Rebuild app containers and remove old local app images, but keep database data
-
-Use this when you want a clean app rebuild without deleting local event data:
-
-```powershell
-docker compose -f infra/docker-compose.yml --profile fullstack down --remove-orphans --rmi local
-docker compose -f infra/docker-compose.yml --profile fullstack up --build -d
-```
-
-This is the safest "clean and rebuild" flow for this project.
-
-### Remove everything, including database data
-
-Only use this if you want a completely fresh database:
-
-```powershell
-docker compose -f infra/docker-compose.yml --profile fullstack down -v --remove-orphans --rmi local
-```
-
-The `-v` flag deletes the Postgres volume and your local event data.
-
-## Common Docker Checks
-
-See running containers:
-
-```powershell
-docker ps
-```
-
-See all containers, including stopped ones:
-
-```powershell
-docker ps -a
-```
-
-See images:
-
-```powershell
-docker images
-```
-
-See volumes:
-
-```powershell
-docker volume ls
-```
-
-Watch logs:
-
-```powershell
-docker compose -f infra/docker-compose.yml --profile fullstack logs -f
-```
-
-Watch backend logs only:
-
-```powershell
-docker compose -f infra/docker-compose.yml logs -f backend
-```
-
-## If You Want To Save Resources
-
-- Use `down` when you are done instead of leaving containers running.
-- Use `down --remove-orphans --rmi local` before a rebuild if you want to clear old local app images.
-- Do not use `down -v` unless you really want to delete your local database data.
-- The `postgres:16-alpine` image is normal to keep around if you still use this project.
-
-## Hybrid Dev Option
-
-If you want to edit code locally but still use Docker for the database:
-
-1. Start Postgres only:
-
-```powershell
-docker compose -f infra/docker-compose.yml up -d postgres
-```
-
-2. Start the backend locally:
-
-```powershell
-cd backend
-.\gradlew.bat bootRun
-```
-
-3. Start the frontend locally:
+Terminal 2, the frontend:
 
 ```powershell
 cd frontend
@@ -184,86 +42,72 @@ npm install
 npm run dev
 ```
 
-Open:
+Open http://localhost:5173. Vite proxies `/api` to `http://localhost:8080`.
 
-- Frontend: http://localhost:5173
-- Backend health: http://localhost:8080/actuator/health
-- Swagger UI: http://localhost:5173/swagger-ui.html
+## Configuration
 
-Stop Postgres when done:
+All backend settings have working defaults. To override them, copy `backend-rs/.env.example` to `backend-rs/.env`.
 
-```powershell
-docker compose -f infra/docker-compose.yml down
-```
+- `PORT` (default `8080`)
+- `DATABASE_URL` (default `sqlite://goblin_scheduler.db`)
+- `STATIC_DIR` (default `../frontend/dist`)
+- `APP_URL` (default `http://localhost:8080`), used for links in the UI and emails
+- `JWT_SECRET`, `GEMINI_API_KEY`, `MAIL_*`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 
-## Environment Notes
+Optional integrations degrade gracefully. With no `GEMINI_API_KEY` the AI features report unavailable and the deterministic suggestions still work. With `MAIL_ENABLED=false` nothing is sent. Google Calendar needs OAuth credentials.
 
-- `APP_BASE_URL` should point at the frontend URL because the backend generates host links for the UI.
-- Full stack Docker default frontend URL: `http://localhost:3001`
-- Full stack Docker default backend URL: `http://localhost:8080`
-- `BACKEND_PORT` changes the backend host port in Docker if `8080` is already in use.
-- `VITE_API_BASE_URL` usually stays as `/api` for local Docker use.
+The frontend reads `VITE_API_BASE_URL` (default `/api`).
 
-If you want custom ports or database settings, copy `infra/.env.example` to `infra/.env` and start Docker with:
+## Data
 
-```powershell
-docker compose --env-file infra/.env -f infra/docker-compose.yml --profile fullstack up --build -d
-```
-
-## Troubleshooting
-
-- If Docker says port `8080` is busy, stop any local backend already using it or set `BACKEND_PORT` in `infra/.env`.
-- If Docker Desktop is not fully started yet, wait until the engine is healthy and run the command again.
-- If the frontend loads but API calls fail, make sure `goblin-backend` is healthy and listening on the expected port.
-- If you accidentally deleted the volume with `down -v`, your local Postgres data is gone and Docker will create a fresh empty database next time.
+The database is `backend-rs/goblin_scheduler.db`, created on first run with the schema applied automatically. Delete the file to reset. Timestamps are stored as ISO-8601 UTC text, so the file is inspectable with any SQLite tool.
 
 ## Tests
 
-- Backend unit tests:
-
 ```powershell
-cd backend
-.\gradlew.bat test
-```
+cd backend-rs
+cargo test          # unit tests + end-to-end API tests on in-memory SQLite
 
-- Backend integration test:
-
-```powershell
-cd backend
-.\gradlew.bat integrationTest
-```
-
-- Frontend production build:
-
-```powershell
-cd frontend
+cd ../frontend
+npm run typecheck
+npm run test:run
 npm run build
 ```
 
-## Tech Stack
+## Repo layout
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 18 + Vite 5 + TailwindCSS 3 + React Router 6 |
-| Backend | Spring Boot 3.3 + Java 21 + Gradle |
-| Database | PostgreSQL 16 + Flyway |
-| Local Infra | Docker Compose |
+```text
+avail-sched/
+|-- backend-rs/   Rust API, SQLite schema, background jobs, SPA serving
+|-- frontend/     React SPA
+|-- arena/        design brief from the visual bakeoff
+`-- README.md
+```
 
-## API Summary
+## API summary
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `POST` | `/api/events` | Create event |
-| `GET` | `/api/events/{publicId}` | Get public event details |
-| `POST` | `/api/events/{publicId}/participants` | Join as participant |
-| `GET` | `/api/events/{publicId}/participants/{token}/availability` | Load saved participant availability |
-| `PUT` | `/api/events/{publicId}/participants/{token}/availability` | Save participant availability |
-| `GET` | `/api/events/{publicId}/results` | Get ranked results |
-| `POST` | `/api/events/{publicId}/finalize?hostToken=...` | Finalize winning slot |
-| `GET` | `/api/events/{publicId}/final` | Get finalized slot |
-| `GET` | `/api/events/{publicId}/final.ics` | Download ICS |
-| `GET` | `/api/host/{hostToken}` | Get host workspace data |
-
-## Need The Short Version?
-
-See [QUICK_START.md](QUICK_START.md) for the smallest set of commands.
+| `POST` | `/api/auth/register` | Create an account |
+| `POST` | `/api/auth/login` | Log in, returns a JWT |
+| `POST` | `/api/events` | Create event (JWT) |
+| `GET` | `/api/events/{publicId}` | Public event details and candidate slots |
+| `POST` | `/api/events/{publicId}/participants` | Join as a participant |
+| `GET` | `/api/events/{publicId}/participants/{token}/availability` | Load saved availability |
+| `PUT` | `/api/events/{publicId}/participants/{token}/availability` | Save availability |
+| `GET` | `/api/events/{publicId}/results` | Ranked public results |
+| `POST` | `/api/events/{publicId}/finalize` | Finalize a slot (`X-Host-Token`) |
+| `GET` | `/api/events/{publicId}/final` | Finalized slot |
+| `GET` | `/api/events/{publicId}/final.ics` | Calendar export |
+| `GET` | `/api/host/{hostToken}/results` | Host results with names |
+| `PATCH` | `/api/host/{hostToken}` | Update event |
+| `DELETE` | `/api/host/{hostToken}` | Soft-delete event |
+| `GET` | `/api/host/{hostToken}/suggestions` | Heuristic best-slot suggestions |
+| `GET` | `/api/host/{hostToken}/chat` | AI chat history |
+| `POST` | `/api/host/{hostToken}/chat` | Ask the AI assistant |
+| `GET` | `/api/host/{hostToken}/agent-actions` | Autonomous agent log |
+| `POST` | `/api/ai/parse-event` | Natural-language event parsing |
+| `POST` | `/api/ai/parse-recurrence` | Natural-language recurrence parsing |
+| `POST` | `/api/ai/create-series` | Create a series of events |
+| `GET` | `/api/ai/status` | Whether AI is configured |
+| `POST` | `/api/insights` | Host insights across events |

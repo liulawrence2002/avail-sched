@@ -1,11 +1,7 @@
 # Dependencies
 frontend/node_modules/
-backend/.gradle/
-.gradle-cache/
 
 # Build outputs
-backend/build/
-backend/out/
 frontend/dist/
 frontend/coverage/
 frontend/.vite/
@@ -35,9 +31,8 @@ desktop.ini
 .env
 .env.local
 .env.*.local
-backend/.env
 frontend/.env.local
-infra/.env
+backend-rs/.env
 
 # Test & temp
 *.tmp
@@ -46,11 +41,3 @@ infra/.env
 .cache/
 tmp/
 temp/
-
-# Spring Boot
-spring-boot-devtools.properties
-
-# Misc
-*.class
-*.jar
-!**/gradle/wrapper/gradle-wrapper.jar
