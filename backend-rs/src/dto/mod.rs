@@ -115,19 +115,20 @@ pub struct CreateTemplateRequest {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct TextRequest {
-    pub text: String,
+    pub text: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct RecurrenceRequest {
-    pub text: String,
-    pub timezone: String,
+    pub text: Option<String>,
+    pub timezone: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateSeriesRequest {
-    pub event_data: serde_json::Value,
+    pub event_data: Option<serde_json::Value>,
+    #[serde(default)]
     pub dates: Vec<DateRange>,
 }
 
@@ -140,12 +141,13 @@ pub struct DateRange {
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct ChatRequest {
-    pub message: String,
+    pub message: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InsightsRequest {
+    #[serde(default)]
     pub host_tokens: Vec<String>,
 }
 

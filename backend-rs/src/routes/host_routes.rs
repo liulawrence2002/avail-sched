@@ -81,18 +81,6 @@ pub async fn suggestions(
     Ok(Json(suggestion::suggestions(&results)))
 }
 
-pub async fn ai_suggestions(
-    State(state): State<AppState>,
-    Path(host_token): Path<String>,
-) -> ApiResult<Json<serde_json::Value>> {
-    let results = event_service::host_results(&state.pool, &host_token).await?;
-    let suggestions = suggestion::suggestions(&results);
-    Ok(Json(serde_json::json!({
-        "aiEnhanced": false,
-        "suggestions": suggestions,
-    })))
-}
-
 fn template_response(t: EventTemplate) -> EventTemplateResponse {
     EventTemplateResponse {
         id: t.id,

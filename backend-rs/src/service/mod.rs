@@ -1,6 +1,9 @@
+pub mod ai;
 pub mod auth;
 pub mod availability;
+pub mod chat;
 pub mod email;
 pub mod event;
+pub mod insights;
 pub mod results;
 pub mod suggestion;

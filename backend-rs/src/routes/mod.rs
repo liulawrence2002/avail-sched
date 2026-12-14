@@ -1,3 +1,4 @@
+pub mod ai_routes;
 pub mod auth_routes;
 pub mod event_routes;
 pub mod host_routes;
@@ -77,11 +78,17 @@ pub fn router(pool: SqlitePool, config: Config) -> Router {
         )
         .route("/api/host/{host_token}/notes", put(host_routes::save_note))
         .route("/api/host/{host_token}/suggestions", get(host_routes::suggestions))
-        .route("/api/host/{host_token}/ai-suggestions", get(host_routes::ai_suggestions))
-        .route("/api/host/{host_token}/chat", get(pending::not_implemented).post(pending::not_implemented))
+        .route("/api/host/{host_token}/ai-suggestions", get(ai_routes::ai_suggestions))
+        .route(
+            "/api/host/{host_token}/chat",
+            get(ai_routes::chat_history).post(ai_routes::chat),
+        )
         .route("/api/host/{host_token}/agent-actions", get(pending::not_implemented))
-        .route("/api/host/{host_token}/generate-prep", post(pending::not_implemented))
-        .route("/api/host/{host_token}/generate-followup", post(pending::not_implemented))
+        .route("/api/host/{host_token}/generate-prep", post(ai_routes::generate_prep))
+        .route(
+            "/api/host/{host_token}/generate-followup",
+            post(ai_routes::generate_followup),
+        )
         .route("/api/events/{public_id}/nudge", post(pending::not_implemented))
         .route("/api/events/{public_id}/calendar", post(pending::not_implemented))
         // templates
@@ -91,11 +98,11 @@ pub fn router(pool: SqlitePool, config: Config) -> Router {
             get(host_routes::get_template).delete(host_routes::delete_template),
         )
         // AI
-        .route("/api/ai/status", get(pending::ai_status))
-        .route("/api/ai/parse-event", post(pending::not_implemented))
-        .route("/api/ai/parse-recurrence", post(pending::not_implemented))
-        .route("/api/ai/create-series", post(pending::not_implemented))
-        .route("/api/insights", post(pending::not_implemented))
+        .route("/api/ai/status", get(ai_routes::ai_status))
+        .route("/api/ai/parse-event", post(ai_routes::parse_event))
+        .route("/api/ai/parse-recurrence", post(ai_routes::parse_recurrence))
+        .route("/api/ai/create-series", post(ai_routes::create_series))
+        .route("/api/insights", post(ai_routes::get_insights))
         // OAuth
         .route("/api/oauth/google/url", get(pending::not_implemented))
         .route("/api/oauth/google/callback", get(pending::not_implemented))

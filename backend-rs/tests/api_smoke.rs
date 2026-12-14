@@ -198,3 +198,172 @@ async fn full_event_lifecycle() {
     let response = server.get(&format!("/api/events/{public_id}")).await;
     response.assert_status_not_found();
 }
+
+async fn register(server: &TestServer, email: &str) -> String {
+    let auth: serde_json::Value = server
+        .post("/api/auth/register")
+        .json(&json!({
+            "email": email,
+            "password": "password123",
+            "displayName": "AI Smoke"
+        }))
+        .await
+        .json();
+    auth["token"].as_str().expect("jwt").to_string()
+}
+
+async fn create_event(server: &TestServer, jwt: &str, deadline: Option<&str>) -> (String, String) {
+    let mut payload = json!({
+        "title": "AI Smoke",
+        "timezone": "UTC",
+        "slotMinutes": 30,
+        "durationMinutes": 60,
+        "startDate": "2026-03-02",
+        "endDate": "2026-03-02",
+        "dailyStartTime": "09:00",
+        "dailyEndTime": "11:00"
+    });
+    if let Some(deadline) = deadline {
+        payload["deadline"] = json!(deadline);
+    }
+    let created: serde_json::Value = server
+        .post("/api/events")
+        .add_header("Authorization", format!("Bearer {jwt}"))
+        .json(&payload)
+        .await
+        .json();
+    (
+        created["publicId"].as_str().unwrap().to_string(),
+        created["hostToken"].as_str().unwrap().to_string(),
+    )
+}
+
+#[tokio::test]
+async fn ai_and_insight_routes_without_a_key() {
+    let server = test_server().await;
+    let jwt = register(&server, "ai@test.dev").await;
+    let deadline = (chrono::Utc::now() + chrono::Duration::hours(2))
+        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let (_public_id, host_token) = create_event(&server, &jwt, Some(&deadline)).await;
+
+    // Status and the no-key fallbacks documented in the Java controller.
+    let status: serde_json::Value = server.get("/api/ai/status").await.json();
+    assert_eq!(status, json!({ "available": false }));
+
+    let parsed: serde_json::Value = server
+        .post("/api/ai/parse-event")
+        .json(&json!({ "text": "Lunch tomorrow" }))
+        .await
+        .json();
+    assert_eq!(parsed, json!({ "available": false, "parsed": {} }));
+
+    // The availability check runs before the text validation, like Java.
+    let no_text = server.post("/api/ai/parse-event").json(&json!({})).await;
+    no_text.assert_status_ok();
+
+    let recurrence: serde_json::Value = server
+        .post("/api/ai/parse-recurrence")
+        .json(&json!({ "text": "every Friday" }))
+        .await
+        .json();
+    assert_eq!(recurrence, json!({ "available": false, "dates": [] }));
+
+    let prep: serde_json::Value = server
+        .post(&format!("/api/host/{host_token}/generate-prep"))
+        .await
+        .json();
+    assert_eq!(prep, json!({ "available": false, "content": "" }));
+
+    let followup: serde_json::Value = server
+        .post(&format!("/api/host/{host_token}/generate-followup"))
+        .json(&json!({ "variant": "confirmation" }))
+        .await
+        .json();
+    assert_eq!(followup, json!({ "available": false, "subject": "", "body": "" }));
+
+    // Chat without a key answers with the unavailable message and stores nothing.
+    let reply: serde_json::Value = server
+        .post(&format!("/api/host/{host_token}/chat"))
+        .json(&json!({ "message": "hi" }))
+        .await
+        .json();
+    assert_eq!(reply["role"], "assistant");
+    assert!(reply["content"].as_str().unwrap().contains("unavailable"));
+    let history: serde_json::Value = server
+        .get(&format!("/api/host/{host_token}/chat"))
+        .await
+        .json();
+    assert_eq!(history, json!([]));
+
+    let suggestions: serde_json::Value = server
+        .get(&format!("/api/host/{host_token}/ai-suggestions"))
+        .await
+        .json();
+    assert_eq!(suggestions["aiEnhanced"], false);
+
+    // The approaching deadline rule fires through the HTTP layer.
+    let insights: serde_json::Value = server
+        .post("/api/insights")
+        .json(&json!({ "hostTokens": [host_token] }))
+        .await
+        .json();
+    let insights = insights.as_array().unwrap();
+    assert!(insights.iter().any(|i| i["type"] == "APPROACHING_DEADLINE"));
+    assert!(insights
+        .iter()
+        .all(|i| i["actionUrl"] == json!(format!("/host/{host_token}"))));
+
+    let empty: serde_json::Value = server
+        .post("/api/insights")
+        .json(&json!({ "hostTokens": [] }))
+        .await
+        .json();
+    assert_eq!(empty, json!([]));
+
+    // Series creation fills the per-occurrence dates over the base request.
+    let series: serde_json::Value = server
+        .post("/api/ai/create-series")
+        .add_header("Authorization", format!("Bearer {jwt}"))
+        .json(&json!({
+            "eventData": {
+                "title": "Series",
+                "timezone": "UTC",
+                "slotMinutes": 30,
+                "durationMinutes": 60,
+                "dailyStartTime": "09:00",
+                "dailyEndTime": "10:00"
+            },
+            "dates": [
+                { "startDate": "2026-02-02" },
+                { "startDate": "2026-02-03", "endDate": "2026-02-04" }
+            ]
+        }))
+        .await
+        .json();
+    let series = series.as_array().unwrap();
+    assert_eq!(series.len(), 2);
+
+    let first: serde_json::Value = server
+        .get(&format!("/api/events/{}", series[0]["publicId"].as_str().unwrap()))
+        .await
+        .json();
+    assert_eq!(first["title"], "Series (#1)");
+    assert_eq!(first["startDate"], "2026-02-02");
+    assert_eq!(first["endDate"], "2026-02-02");
+    let second: serde_json::Value = server
+        .get(&format!("/api/events/{}", series[1]["publicId"].as_str().unwrap()))
+        .await
+        .json();
+    assert_eq!(second["endDate"], "2026-02-04");
+
+    // Missing inputs keep the Java controller's bare message body.
+    let bad = server
+        .post("/api/ai/create-series")
+        .json(&json!({ "dates": [] }))
+        .await;
+    bad.assert_status_bad_request();
+    assert_eq!(
+        bad.json::<serde_json::Value>(),
+        json!({ "message": "eventData and dates are required" })
+    );
+}
