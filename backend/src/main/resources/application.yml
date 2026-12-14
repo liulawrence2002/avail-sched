@@ -39,6 +39,8 @@ goblin:
     enabled: true
     retention-days: 30
     stale-days: 90
+  jwt:
+    secret: ${JWT_SECRET:dev-secret-change-in-production-min-256-bits}
 
 gemini:
   api-key: ${GEMINI_API_KEY:}

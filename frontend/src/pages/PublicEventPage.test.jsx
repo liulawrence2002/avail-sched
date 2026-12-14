@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import PublicEventPage from './PublicEventPage.jsx';
-import { AppStateProvider } from '../hooks/useAppState.jsx';
+import PublicEventPage from './PublicEventPage';
+import { AppStateProvider } from '../hooks/useAppState';
 
 // Mock the API functions
-vi.mock('../api.js', async () => {
+vi.mock('../api', async () => {
   return {
     getEvent: vi.fn(),
     joinParticipant: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock('../api.js', async () => {
   };
 });
 
-import { getEvent, joinParticipant, getAvailability, saveAvailability } from '../api.js';
+import { getEvent, joinParticipant, getAvailability, saveAvailability } from '../api';
 
 describe('PublicEventPage', () => {
   const mockEvent = {

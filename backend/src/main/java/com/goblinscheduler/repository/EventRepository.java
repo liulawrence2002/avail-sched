@@ -59,6 +59,8 @@ public class EventRepository {
         e.setSeriesId(rs.getString("series_id"));
         int seriesIdx = rs.getInt("series_index");
         e.setSeriesIndex(rs.wasNull() ? null : seriesIdx);
+        long userId = rs.getLong("user_id");
+        e.setUserId(rs.wasNull() ? null : userId);
         return e;
     };
 
@@ -67,8 +69,8 @@ public class EventRepository {
             INSERT INTO events (public_id, host_token, title, description, timezone, slot_minutes,
                 duration_minutes, start_date, end_date, daily_start_time, daily_end_time,
                 location, meeting_url, results_visibility, view_count, respondent_count, final_slot_start, finalized_at, created_at, deadline, auto_finalize, reminder_sent_at,
-                agent_enabled, series_id, series_index)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                agent_enabled, series_id, series_index, user_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             RETURNING id
             """;
 
@@ -103,6 +105,11 @@ public class EventRepository {
                 ps.setInt(25, event.getSeriesIndex());
             } else {
                 ps.setNull(25, java.sql.Types.INTEGER);
+            }
+            if (event.getUserId() != null) {
+                ps.setLong(26, event.getUserId());
+            } else {
+                ps.setNull(26, java.sql.Types.BIGINT);
             }
             return ps;
         }, keyHolder);
@@ -191,8 +198,13 @@ public class EventRepository {
         return jdbcTemplate.query(sql, eventRowMapper, hostTokens.toArray());
     }
 
+    public List<Event> findByUserId(Long userId) {
+        String sql = "SELECT * FROM events WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC";
+        return jdbcTemplate.query(sql, eventRowMapper, userId);
+    }
+
     public int hardDeleteExpired(int retentionDays) {
-        String sql = "DELETE FROM events WHERE deleted_at < NOW() - INTERVAL '? days'";
+        String sql = "DELETE FROM events WHERE deleted_at < NOW() - make_interval(days => ?)";
         return jdbcTemplate.update(sql, retentionDays);
     }
 

@@ -9,7 +9,7 @@ import {
   finalizeEvent,
   getFinalSelection,
   getIcsUrl,
-} from './api.js';
+} from './api';
 
 describe('API wrapper', () => {
   beforeEach(() => {
@@ -62,7 +62,7 @@ describe('API wrapper', () => {
         body: JSON.stringify(eventData),
       })
     );
-    expect(result).toEqual({ ok: true, data: mockData, error: null });
+    expect(result).toEqual({ ok: true, data: mockData });
   });
 
   // ─── getEvent ──────────────────────────────────────────────────────────────
@@ -81,7 +81,7 @@ describe('API wrapper', () => {
       expect.stringContaining(`/events/${publicId}`),
       expect.any(Object)
     );
-    expect(result).toEqual({ ok: true, data: mockData, error: null });
+    expect(result).toEqual({ ok: true, data: mockData });
   });
 
   // ─── joinParticipant ─────────────────────────────────────────────────────────
@@ -104,7 +104,7 @@ describe('API wrapper', () => {
         body: JSON.stringify({ displayName: 'Gandalf', email: 'gandalf@middleearth.com' }),
       })
     );
-    expect(result).toEqual({ ok: true, data: mockData, error: null });
+    expect(result).toEqual({ ok: true, data: mockData });
     expect(result.data.participantToken).toBe('tok_abc123');
   });
 
@@ -152,7 +152,7 @@ describe('API wrapper', () => {
     const result = await getEvent('missing-id');
 
     expect(result.ok).toBe(false);
-    expect(result.data).toBeNull();
+    expect(result.data).toBeUndefined();
     expect(result.error).toMatchObject({
       status: 404,
       message: 'Event not found',
@@ -184,8 +184,8 @@ describe('API wrapper', () => {
     const result = await getPublicResults('evt-abc');
 
     expect(result.ok).toBe(true);
-    expect(result.data).toBeNull();
-    expect(result.error).toBeNull();
+    expect(result.data).toBeUndefined();
+    expect(result.error).toBeUndefined();
   });
 
   // ─── Additional functions smoke tests ──────────────────────────────────────

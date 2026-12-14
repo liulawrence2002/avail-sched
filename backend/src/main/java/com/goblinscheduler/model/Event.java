@@ -1,35 +1,93 @@
 package com.goblinscheduler.model;
 
+import jakarta.persistence.*;
 import java.time.*;
 
+@Entity
+@Table(name = "events")
 public class Event {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "public_id", nullable = false, unique = true)
     private String publicId;
+
+    @Column(name = "host_token", nullable = false, unique = true)
     private String hostToken;
+
+    @Column(nullable = false)
     private String title;
+
     private String description;
+
+    @Column(nullable = false)
     private String timezone;
+
+    @Column(name = "slot_minutes", nullable = false)
     private int slotMinutes;
+
+    @Column(name = "duration_minutes", nullable = false)
     private int durationMinutes;
+
+    @Column(name = "start_date", nullable = false)
     private LocalDate startDate;
+
+    @Column(name = "end_date", nullable = false)
     private LocalDate endDate;
+
+    @Column(name = "daily_start_time", nullable = false)
     private LocalTime dailyStartTime;
+
+    @Column(name = "daily_end_time", nullable = false)
     private LocalTime dailyEndTime;
+
     private String location;
+
+    @Column(name = "meeting_url")
     private String meetingUrl;
+
+    @Column(name = "results_visibility", nullable = false)
     private String resultsVisibility;
+
+    @Column(name = "view_count", nullable = false)
     private int viewCount;
+
+    @Column(name = "respondent_count", nullable = false)
     private int respondentCount;
+
+    @Column(name = "final_slot_start")
     private Instant finalSlotStart;
+
+    @Column(name = "finalized_at")
     private Instant finalizedAt;
+
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    @Column(name = "deleted_at")
     private Instant deletedAt;
+
     private Instant deadline;
+
+    @Column(name = "auto_finalize", nullable = false)
     private boolean autoFinalize;
+
+    @Column(name = "reminder_sent_at")
     private Instant reminderSentAt;
+
+    @Column(name = "agent_enabled", nullable = false)
     private boolean agentEnabled;
+
+    @Column(name = "series_id")
     private String seriesId;
+
+    @Column(name = "series_index")
     private Integer seriesIndex;
+
+    @Column(name = "user_id")
+    private Long userId;
 
     public Event() {}
 
@@ -121,4 +179,7 @@ public class Event {
 
     public Integer getSeriesIndex() { return seriesIndex; }
     public void setSeriesIndex(Integer seriesIndex) { this.seriesIndex = seriesIndex; }
+
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 }

@@ -44,7 +44,7 @@ public class EventService {
     }
 
     @Transactional
-    public CreateEventResponse createEvent(CreateEventRequest request) {
+    public CreateEventResponse createEvent(CreateEventRequest request, Long userId) {
         validateCreateRequest(request);
 
         Event event = new Event();
@@ -65,6 +65,7 @@ public class EventService {
         event.setViewCount(0);
         event.setRespondentCount(0);
         event.setCreatedAt(Instant.now());
+        event.setUserId(userId);
 
         if (request.deadline() != null && !request.deadline().isBlank()) {
             event.setDeadline(Instant.parse(request.deadline()));
@@ -79,6 +80,26 @@ public class EventService {
                 event.getHostToken(),
                 appUrl + "/host/" + event.getHostToken()
         );
+    }
+
+    public List<EventSummaryResponse> getUserEvents(Long userId) {
+        List<Event> events = eventRepository.findByUserId(userId);
+        return events.stream()
+                .map(e -> new EventSummaryResponse(
+                        e.getPublicId(),
+                        e.getTitle(),
+                        e.getDescription(),
+                        e.getStartDate() != null ? e.getStartDate().toString() : null,
+                        e.getEndDate() != null ? e.getEndDate().toString() : null,
+                        e.isFinalized(),
+                        e.getHostToken(),
+                        e.getRespondentCount(),
+                        e.getRespondentCount(),
+                        e.getCreatedAt() != null ? e.getCreatedAt().toString() : null,
+                        e.getFinalizedAt() != null ? e.getFinalizedAt().toString() : null,
+                        e.getDeadline() != null ? e.getDeadline().toString() : null
+                ))
+                .toList();
     }
 
     @Transactional
@@ -293,7 +314,8 @@ public class EventService {
 
     @Transactional
     public List<CreateEventResponse> createEventSeries(CreateEventRequest baseRequest,
-                                                         List<Map<String, String>> dates) {
+                                                         List<Map<String, String>> dates,
+                                                         Long userId) {
         String seriesId = TokenGenerator.generatePublicId();
         List<CreateEventResponse> responses = new java.util.ArrayList<>();
 
@@ -312,7 +334,7 @@ public class EventService {
                     baseRequest.deadline(), baseRequest.autoFinalize(), baseRequest.agentEnabled()
             );
 
-            CreateEventResponse response = createEvent(req);
+            CreateEventResponse response = createEvent(req, userId);
             // Update series fields
             Event event = eventRepository.findByPublicId(response.publicId())
                     .orElseThrow(() -> new NotFoundException("Event not found"));

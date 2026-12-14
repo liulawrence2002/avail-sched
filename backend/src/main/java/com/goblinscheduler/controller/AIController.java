@@ -4,9 +4,11 @@ import com.goblinscheduler.dto.InsightDto;
 import com.goblinscheduler.dto.SlotSuggestionDto;
 import com.goblinscheduler.model.Event;
 import com.goblinscheduler.model.Participant;
+import com.goblinscheduler.model.User;
 import com.goblinscheduler.repository.ParticipantRepository;
 import com.goblinscheduler.service.*;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -223,7 +225,10 @@ public class AIController {
     // ── Phase 3.3: Event Series Creation ───────────────────────────────────
 
     @PostMapping("/ai/create-series")
-    public ResponseEntity<?> createEventSeries(@RequestBody Map<String, Object> request) {
+    public ResponseEntity<?> createEventSeries(
+            @RequestBody Map<String, Object> request,
+            @AuthenticationPrincipal User user) {
+        Long userId = user != null ? user.getId() : null;
         @SuppressWarnings("unchecked")
         Map<String, Object> eventData = (Map<String, Object>) request.get("eventData");
         @SuppressWarnings("unchecked")
@@ -251,7 +256,7 @@ public class AIController {
                 eventData.get("agentEnabled") != null ? (Boolean) eventData.get("agentEnabled") : null
         );
 
-        var responses = eventService.createEventSeries(baseRequest, dates);
+        var responses = eventService.createEventSeries(baseRequest, dates, userId);
         return ResponseEntity.ok(responses);
     }
 

@@ -3,6 +3,7 @@ package com.goblinscheduler.controller;
 import com.goblinscheduler.dto.*;
 import com.goblinscheduler.exception.*;
 import com.goblinscheduler.model.Event;
+import com.goblinscheduler.model.User;
 import java.util.List;
 import com.goblinscheduler.service.AvailabilityService;
 import com.goblinscheduler.service.EventNoteService;
@@ -13,6 +14,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -34,8 +36,19 @@ public class EventController {
     }
 
     @PostMapping("/api/events")
-    public ResponseEntity<CreateEventResponse> createEvent(@Valid @RequestBody CreateEventRequest request) {
-        return ResponseEntity.ok(eventService.createEvent(request));
+    public ResponseEntity<CreateEventResponse> createEvent(
+            @Valid @RequestBody CreateEventRequest request,
+            @AuthenticationPrincipal User user) {
+        Long userId = user != null ? user.getId() : null;
+        return ResponseEntity.ok(eventService.createEvent(request, userId));
+    }
+
+    @GetMapping("/api/user/events")
+    public ResponseEntity<List<EventSummaryResponse>> getUserEvents(@AuthenticationPrincipal User user) {
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(eventService.getUserEvents(user.getId()));
     }
 
     @GetMapping("/api/events/{publicId}")

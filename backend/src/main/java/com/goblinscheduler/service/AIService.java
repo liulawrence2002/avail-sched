@@ -1,6 +1,6 @@
 package com.goblinscheduler.service;
 
-import com.goblinscheduler.config.ClaudeConfig;
+import com.goblinscheduler.config.GeminiConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -16,11 +16,11 @@ public class AIService {
     private static final int MAX_RETRIES = 2;
 
     private final RestClient geminiRestClient;
-    private final ClaudeConfig geminiConfig;
+    private final GeminiConfig geminiConfig;
 
-    public AIService(RestClient claudeRestClient, ClaudeConfig claudeConfig) {
-        this.geminiRestClient = claudeRestClient;
-        this.geminiConfig = claudeConfig;
+    public AIService(RestClient geminiRestClient, GeminiConfig geminiConfig) {
+        this.geminiRestClient = geminiRestClient;
+        this.geminiConfig = geminiConfig;
     }
 
     public boolean isAvailable() {
@@ -204,8 +204,8 @@ public class AIService {
                 Map<String, Object> body = buildGeminiRequest(systemPrompt,
                         List.of(Map.of("role", "user", "content", userMessage)));
 
-                String uri = String.format("/v1beta/models/%s:generateContent?key=%s",
-                        geminiConfig.getModel(), geminiConfig.getApiKey());
+                String uri = String.format("/v1beta/models/%s:generateContent",
+                        geminiConfig.getModel());
 
                 String response = geminiRestClient.post()
                         .uri(uri)
@@ -231,8 +231,8 @@ public class AIService {
         try {
             Map<String, Object> body = buildGeminiRequest(systemPrompt, messages);
 
-            String uri = String.format("/v1beta/models/%s:generateContent?key=%s",
-                    geminiConfig.getModel(), geminiConfig.getApiKey());
+            String uri = String.format("/v1beta/models/%s:generateContent",
+                    geminiConfig.getModel());
 
             String response = geminiRestClient.post()
                     .uri(uri)

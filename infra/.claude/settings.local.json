@@ -8,7 +8,10 @@
       "Bash(./gradlew compileJava)",
       "Bash(npm run:*)",
       "Bash(cmd.exe /c \"start /b cmd /c npm run dev > NUL 2>&1\")",
-      "Bash(docker compose:*)"
+      "Bash(docker compose:*)",
+      "Bash(pkill -f \"npx vite\")",
+      "Bash(pkill -f \"gradlew bootRun\")",
+      "Bash(pkill -f \"GoblinSchedulerApplication\")"
     ]
   }
 }

@@ -2,19 +2,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
-import CreateEventPage from './CreateEventPage.jsx';
-import { AppStateProvider } from '../hooks/useAppState.jsx';
+import CreateEventPage from './CreateEventPage';
+import { AppStateProvider } from '../hooks/useAppState';
 
 // Mock the createEvent API
-vi.mock('../api.js', async () => {
-  const actual = await vi.importActual('../api.js');
+vi.mock('../api', async () => {
+  const actual = await vi.importActual('../api');
   return {
     ...actual,
     createEvent: vi.fn(),
   };
 });
 
-import { createEvent } from '../api.js';
+import { createEvent } from '../api';
 
 describe('CreateEventPage', () => {
   beforeEach(() => {
