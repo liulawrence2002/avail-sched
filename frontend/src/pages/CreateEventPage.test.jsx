@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
 import CreateEventPage from './CreateEventPage';
@@ -17,12 +17,7 @@ vi.mock('../api', async () => {
 import { createEvent } from '../api';
 
 describe('CreateEventPage', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-  });
-
   afterEach(() => {
-    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -36,18 +31,26 @@ describe('CreateEventPage', () => {
     );
   }
 
-  it('renders step 1 (title/description)', () => {
+  async function fillSchedule() {
+    const startDateInput = screen.getByLabelText(/start date/i);
+    const endDateInput = screen.getByLabelText(/end date/i);
+    fireEvent.change(startDateInput, { target: { value: '2024-08-01' } });
+    fireEvent.change(endDateInput, { target: { value: '2024-08-03' } });
+  }
+
+  it('renders the single-page form', () => {
     renderPage();
-    expect(screen.getByText(/what's the occasion/i)).toBeInTheDocument();
+    expect(screen.getByText(/set the window/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/event title/i)).toBeInTheDocument();
-    expect(screen.getByText(/description/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /next/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/description/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/start date/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /create event/i })).toBeInTheDocument();
   });
 
   it('validation: shows error when title is empty', async () => {
     renderPage();
-    const nextBtn = screen.getByRole('button', { name: /next/i });
-    await userEvent.click(nextBtn);
+    const createBtn = screen.getByRole('button', { name: /create event/i });
+    await userEvent.click(createBtn);
     expect(await screen.findByText(/event title is required/i)).toBeInTheDocument();
   });
 
@@ -55,45 +58,45 @@ describe('CreateEventPage', () => {
     renderPage();
     const titleInput = screen.getByLabelText(/event title/i);
     await userEvent.type(titleInput, 'A');
-    const nextBtn = screen.getByRole('button', { name: /next/i });
-    await userEvent.click(nextBtn);
+    const createBtn = screen.getByRole('button', { name: /create event/i });
+    await userEvent.click(createBtn);
     expect(await screen.findByText(/title must be at least 2 characters/i)).toBeInTheDocument();
-  });
-
-  it('step progression works: valid title advances to step 2', async () => {
-    renderPage();
-    const titleInput = screen.getByLabelText(/event title/i);
-    await userEvent.type(titleInput, 'Dragon Raid');
-    const nextBtn = screen.getByRole('button', { name: /next/i });
-    await userEvent.click(nextBtn);
-    expect(await screen.findByText(/set the schedule/i)).toBeInTheDocument();
-  });
-
-  it('can go back from step 2 to step 1', async () => {
-    renderPage();
-    const titleInput = screen.getByLabelText(/event title/i);
-    await userEvent.type(titleInput, 'Dragon Raid');
-    const nextBtn = screen.getByRole('button', { name: /next/i });
-    await userEvent.click(nextBtn);
-    expect(await screen.findByText(/set the schedule/i)).toBeInTheDocument();
-    const backBtn = screen.getByRole('button', { name: /back/i });
-    await userEvent.click(backBtn);
-    expect(await screen.findByText(/what's the occasion/i)).toBeInTheDocument();
   });
 
   it('shows validation errors for schedule fields', async () => {
     renderPage();
     const titleInput = screen.getByLabelText(/event title/i);
     await userEvent.type(titleInput, 'Dragon Raid');
-    const nextBtn = screen.getByRole('button', { name: /next/i });
-    await userEvent.click(nextBtn);
-    expect(await screen.findByText(/set the schedule/i)).toBeInTheDocument();
 
-    // Click Create Event without filling schedule fields
     const createBtn = screen.getByRole('button', { name: /create event/i });
     await userEvent.click(createBtn);
+
     expect(await screen.findByText(/start date is required/i)).toBeInTheDocument();
     expect(await screen.findByText(/end date is required/i)).toBeInTheDocument();
+  });
+
+  it('shows the derived slot count as the schedule changes', async () => {
+    renderPage();
+    await fillSchedule();
+    // 3 days x 9 hours / 30-min slots
+    expect(await screen.findByText(/54 slots over 3 days/i)).toBeInTheDocument();
+  });
+
+  it('filters duration options to multiples of the slot size', async () => {
+    renderPage();
+    const durationSelect = screen.getByLabelText(/event length/i);
+    expect(within(durationSelect).getAllByRole('option')).toHaveLength(3);
+
+    await userEvent.click(screen.getByRole('radio', { name: '60 min' }));
+
+    const options = within(durationSelect).getAllByRole('option');
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent('1 hr');
+  });
+
+  it('disables auto-finalize until a deadline exists', () => {
+    renderPage();
+    expect(screen.getByLabelText(/auto-finalize/i)).toBeDisabled();
   });
 
   it('submits the form and navigates on success', async () => {
@@ -106,15 +109,7 @@ describe('CreateEventPage', () => {
     renderPage();
     const titleInput = screen.getByLabelText(/event title/i);
     await userEvent.type(titleInput, 'Dragon Raid');
-    const nextBtn = screen.getByRole('button', { name: /next/i });
-    await userEvent.click(nextBtn);
-    expect(await screen.findByText(/set the schedule/i)).toBeInTheDocument();
-
-    // Fill schedule fields
-    const startDateInput = screen.getByLabelText(/start date/i);
-    const endDateInput = screen.getByLabelText(/end date/i);
-    fireEvent.change(startDateInput, { target: { value: '2024-08-01' } });
-    fireEvent.change(endDateInput, { target: { value: '2024-08-03' } });
+    await fillSchedule();
 
     const createBtn = screen.getByRole('button', { name: /create event/i });
     await userEvent.click(createBtn);
@@ -126,7 +121,7 @@ describe('CreateEventPage', () => {
           title: 'Dragon Raid',
           startDate: '2024-08-01',
           endDate: '2024-08-03',
-          timezone: 'America/New_York',
+          timezone: expect.any(String),
           slotMinutes: 30,
           durationMinutes: 60,
           dailyStartTime: '09:00',
@@ -146,14 +141,7 @@ describe('CreateEventPage', () => {
     renderPage();
     const titleInput = screen.getByLabelText(/event title/i);
     await userEvent.type(titleInput, 'Dragon Raid');
-    const nextBtn = screen.getByRole('button', { name: /next/i });
-    await userEvent.click(nextBtn);
-    expect(await screen.findByText(/set the schedule/i)).toBeInTheDocument();
-
-    const startDateInput = screen.getByLabelText(/start date/i);
-    const endDateInput = screen.getByLabelText(/end date/i);
-    fireEvent.change(startDateInput, { target: { value: '2024-08-01' } });
-    fireEvent.change(endDateInput, { target: { value: '2024-08-03' } });
+    await fillSchedule();
 
     const createBtn = screen.getByRole('button', { name: /create event/i });
     await userEvent.click(createBtn);

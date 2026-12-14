@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { getMyEvents, lookupEvents } from '../api';
-import type { EventSummaryResponse } from '../types';
-import { useAppState } from '../hooks/useAppState';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { getMyEvents } from '../api';
+import type { ApiError, EventSummaryResponse, InsightDto } from '../types';
 import { useAuth } from '../hooks/useAuth';
-import Card from '../components/Card';
+import { useHostEvents, useInsights } from '../hooks/queries';
 import Button from '../components/Button';
-import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
-import InsightsPanel from '../components/InsightsPanel';
+import ErrorMessage from '../components/ErrorMessage';
 
 const HOST_TOKENS_KEY = 'goblin_host_tokens';
+const DISMISSED_INSIGHTS_KEY = 'goblin_dismissed_insights';
 
 interface StoredHostToken {
   hostToken: string;
@@ -31,191 +31,379 @@ function readHostTokens(): StoredHostToken[] {
 
 export function saveHostToken(hostToken: string, title: string): void {
   const tokens = readHostTokens();
-  const filtered = tokens.filter((t) => t.hostToken !== hostToken);
+  const filtered = tokens.filter((token) => token.hostToken !== hostToken);
   filtered.unshift({ hostToken, title, savedAt: new Date().toISOString() });
   const trimmed = filtered.slice(0, 50);
   localStorage.setItem(HOST_TOKENS_KEY, JSON.stringify(trimmed));
 }
 
-interface StatCardProps {
-  label: string;
-  value: number;
-  sub?: string;
-  color?: 'gold' | 'emerald' | 'sapphire' | 'crimson';
+function parseDay(date: string): Date {
+  return new Date(`${date}T00:00:00`);
 }
 
-function StatCard({ label, value, sub, color = 'gold' }: StatCardProps) {
-  const dotMap: Record<string, string> = {
-    gold: 'bg-cream',
-    emerald: 'bg-jade',
-    sapphire: 'bg-sapphire-bright',
-    crimson: 'bg-crimson',
+function formatDay(date: string): string {
+  const parsed = parseDay(date);
+  if (Number.isNaN(parsed.getTime())) return date;
+  const includeYear = parsed.getFullYear() !== new Date().getFullYear();
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(includeYear ? { year: 'numeric' } : {}),
+  });
+}
+
+function formatDateRange(start: string | null, end: string | null): string | null {
+  if (start && end && start !== end) return `${formatDay(start)} – ${formatDay(end)}`;
+  const single = start ?? end;
+  return single ? formatDay(single) : null;
+}
+
+const relativeFormatter = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+
+function relativeTime(timestamp: string | null): string | null {
+  if (!timestamp) return null;
+  const then = Date.parse(timestamp);
+  if (Number.isNaN(then)) return null;
+  const diffMs = then - Date.now();
+  const abs = Math.abs(diffMs);
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  if (abs < minute) return 'just now';
+  if (abs < hour) return relativeFormatter.format(Math.round(diffMs / minute), 'minute');
+  if (abs < day) return relativeFormatter.format(Math.round(diffMs / hour), 'hour');
+  if (abs < 30 * day) return relativeFormatter.format(Math.round(diffMs / day), 'day');
+  if (abs < 365 * day) return relativeFormatter.format(Math.round(diffMs / (30 * day)), 'month');
+  return relativeFormatter.format(Math.round(diffMs / (365 * day)), 'year');
+}
+
+function eventMeta(event: EventSummaryResponse): string {
+  const parts: string[] = [];
+  const range = formatDateRange(event.startDate, event.endDate);
+  if (range) parts.push(range);
+  parts.push(event.respondentCount > 0 ? `${event.respondentCount} responded` : 'No responses yet');
+  if (event.finalized) {
+    const relative = relativeTime(event.finalizedAt ?? event.createdAt);
+    if (relative) parts.push(`Finalized ${relative}`);
+  } else if (event.deadline) {
+    const relative = relativeTime(event.deadline);
+    if (relative) parts.push(`${Date.now() > Date.parse(event.deadline) ? 'Closed' : 'Closes'} ${relative}`);
+  } else {
+    const relative = relativeTime(event.createdAt);
+    if (relative) parts.push(`Created ${relative}`);
+  }
+  return parts.join(' · ');
+}
+
+function errorMessageOf(error: unknown): string | null {
+  if (!error) return null;
+  if (typeof error === 'string') return error;
+  const maybe = error as { message?: string };
+  return maybe.message ?? 'Something went wrong.';
+}
+
+function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'jade' | 'neutral' }) {
+  const tones = {
+    jade: 'border-emerald/30 bg-emerald/10 text-jade',
+    neutral: 'border-line bg-cream/[0.04] text-silver',
   };
   return (
-    <Card padding="md" border="subtle" className="flex flex-col">
-      <span className="flex items-center gap-1.5 text-xs text-silver-dim uppercase tracking-wider">
-        <span className={`w-1.5 h-1.5 rounded-full ${dotMap[color]}`} aria-hidden="true" />
-        {label}
-      </span>
-      <span className="text-2xl font-display font-bold text-cream mt-1 tabular-nums">{value}</span>
-      {sub && <span className="text-xs text-silver-dim mt-1">{sub}</span>}
-    </Card>
+    <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${tones[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+const SEVERITY_DOT: Record<string, string> = {
+  success: 'bg-jade',
+  warning: 'bg-cream-muted',
+  info: 'bg-sapphire-bright',
+};
+
+type TabId = 'active' | 'finalized' | 'all';
+
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">Loading your events</span>
+      <div className="mb-5 flex gap-4 border-b border-line pb-3" aria-hidden="true">
+        <div className="h-4 w-16 animate-pulse rounded bg-cream/[0.06]" />
+        <div className="h-4 w-20 animate-pulse rounded bg-cream/[0.04]" />
+        <div className="h-4 w-12 animate-pulse rounded bg-cream/[0.04]" />
+      </div>
+      <div className="space-y-3" aria-hidden="true">
+        {[0, 1, 2, 3].map((row) => (
+          <div key={row} className="panel flex items-center gap-4 p-5">
+            <div className="flex-1 space-y-2.5">
+              <div className="h-4 w-1/3 animate-pulse rounded bg-cream/[0.07]" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-cream/[0.04]" />
+            </div>
+            <div className="h-4 w-4 animate-pulse rounded bg-cream/[0.04]" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { showError } = useAppState();
   const { isAuthenticated } = useAuth();
-  const [events, setEvents] = useState<EventSummaryResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [hostTokensList, setHostTokensList] = useState<string[]>([]);
+  const [tab, setTab] = useState<TabId>('active');
 
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
+  const tokenList = useMemo(() => readHostTokens().map((token) => token.hostToken), []);
 
-      // Try authenticated user events first
-      if (isAuthenticated) {
-        const res = await getMyEvents();
-        if (res.ok) {
-          setEvents(res.data || []);
-          setLoading(false);
-          return;
-        }
-        // Fall through to localStorage fallback on error
-      }
+  // Account events stay the primary source for signed-in hosts. If that call
+  // fails, fall back to the host tokens saved in this browser, like before.
+  const myEvents = useQuery<EventSummaryResponse[], ApiError>({
+    queryKey: ['myEvents'],
+    queryFn: () => getMyEvents().then((result) => (result.ok ? result.data! : Promise.reject(result.error))),
+    enabled: isAuthenticated,
+  });
 
-      // Fallback: localStorage host tokens
-      const tokens = readHostTokens();
-      const tokenList = tokens.map((t) => t.hostToken);
-      setHostTokensList(tokenList);
-      if (tokenList.length === 0) {
-        setLoading(false);
-        return;
-      }
-      const res = await lookupEvents(tokenList);
-      if (res.ok) {
-        setEvents(res.data || []);
-      } else {
-        showError(res.error?.message || 'Failed to load events');
-      }
-      setLoading(false);
+  const useTokenFallback = !isAuthenticated || myEvents.isError;
+  const hostEvents = useHostEvents(useTokenFallback ? tokenList : undefined);
+
+  const events = useTokenFallback ? hostEvents.data ?? [] : myEvents.data ?? [];
+  const loading = useTokenFallback ? hostEvents.isLoading : myEvents.isLoading;
+  const error = useTokenFallback
+    ? errorMessageOf(hostEvents.error) ?? (tokenList.length === 0 ? errorMessageOf(myEvents.error) : null)
+    : errorMessageOf(myEvents.error);
+
+  const eventTokens = useMemo(() => events.map((event) => event.hostToken), [events]);
+  const insightTokens = useMemo(
+    () => Array.from(new Set([...tokenList, ...eventTokens])).slice(0, 20),
+    [tokenList, eventTokens]
+  );
+  const insights = useInsights(insightTokens);
+
+  const [dismissed, setDismissed] = useState<string[]>(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(DISMISSED_INSIGHTS_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
-    load();
-  }, [showError, isAuthenticated]);
+  });
 
-  const stats = (() => {
-    const total = events.length;
-    const finalized = events.filter((e) => e.finalized).length;
-    const active = total - finalized;
-    const withDeadline = events.filter((e) => e.deadline && !e.finalized).length;
-    const avgResponse = total > 0
-      ? Math.round(events.reduce((sum, e) => sum + (e.respondentCount || 0), 0) / total)
-      : 0;
-    return { total, finalized, active, withDeadline, avgResponse };
-  })();
+  const dismissInsight = (insight: InsightDto) => {
+    const key = `${insight.type}-${insight.publicId}`;
+    setDismissed((previous) => {
+      const next = [...previous, key];
+      localStorage.setItem(DISMISSED_INSIGHTS_KEY, JSON.stringify(next));
+      return next;
+    });
+  };
 
-  const upcoming = events
-    .filter((e) => e.finalized && e.finalizedAt)
-    .sort((a, b) => new Date(b.finalizedAt!).getTime() - new Date(a.finalizedAt!).getTime())
-    .slice(0, 3);
+  const visibleInsights = (insights.data ?? []).filter(
+    (insight) => !dismissed.includes(`${insight.type}-${insight.publicId}`)
+  );
 
-  if (loading) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-12">
-        <LoadingState message="Summoning your events..." />
-      </div>
-    );
-  }
+  const activeCount = events.filter((event) => !event.finalized).length;
+  const finalizedCount = events.length - activeCount;
+  const totalResponses = events.reduce((sum, event) => sum + (event.respondentCount || 0), 0);
+  const withDeadline = events.filter((event) => event.deadline && !event.finalized).length;
 
-  if (events.length === 0) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-12">
-        <EmptyState
-          icon="📭"
-          title="No events yet"
-          description="Events you create will appear here for easy access."
-          action={
-            <Button variant="primary" onClick={() => navigate('/create')}>
-              Create Your First Event
-            </Button>
-          }
-        />
-      </div>
-    );
-  }
+  const tabs: { id: TabId; label: string; count: number }[] = [
+    { id: 'active', label: 'Active', count: activeCount },
+    { id: 'finalized', label: 'Finalized', count: finalizedCount },
+    { id: 'all', label: 'All', count: events.length },
+  ];
+
+  const filtered = useMemo(() => {
+    const sorted = [...events].sort((a, b) => {
+      const recent = (value: string | null) => (value ? Date.parse(value) : 0);
+      if (tab === 'active') {
+        const aDeadline = a.deadline ? Date.parse(a.deadline) : Number.POSITIVE_INFINITY;
+        const bDeadline = b.deadline ? Date.parse(b.deadline) : Number.POSITIVE_INFINITY;
+        if (aDeadline !== bDeadline) return aDeadline - bDeadline;
+        return recent(b.createdAt) - recent(a.createdAt);
+      }
+      if (tab === 'finalized') return recent(b.finalizedAt) - recent(a.finalizedAt);
+      return recent(b.createdAt) - recent(a.createdAt);
+    });
+    if (tab === 'all') return sorted;
+    return sorted.filter((event) => (tab === 'finalized' ? event.finalized : !event.finalized));
+  }, [events, tab]);
+
+  const retry = () => {
+    if (useTokenFallback) {
+      if (tokenList.length > 0) hostEvents.refetch();
+      else myEvents.refetch();
+    } else {
+      myEvents.refetch();
+    }
+  };
+
+  const showList = !loading && !error;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 sm:py-12">
-      <h1 className="font-display text-2xl sm:text-3xl text-cream mb-6">Your Events</h1>
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:py-12">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="eyebrow">Goblin Scheduler</p>
+          <h1 className="mt-2 font-display text-3xl tracking-tight text-cream sm:text-4xl">Your events</h1>
+          <p className="mt-1 text-sm text-silver">Everything you host, one link each.</p>
+          {showList && events.length > 0 && (
+            <p className="mt-2 text-xs text-silver-dim">
+              {events.length} {events.length === 1 ? 'event' : 'events'}
+              <span aria-hidden="true"> · </span>
+              {totalResponses} {totalResponses === 1 ? 'response' : 'responses'}
+              {withDeadline > 0 && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  {withDeadline} with a deadline
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        <Button variant="primary" onClick={() => navigate('/create')} className="shrink-0">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          New event
+        </Button>
+      </header>
 
-      <InsightsPanel hostTokens={hostTokensList} />
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
-        <StatCard label="Total" value={stats.total} color="gold" />
-        <StatCard label="Active" value={stats.active} sub="Awaiting responses" color="sapphire" />
-        <StatCard label="Finalized" value={stats.finalized} color="emerald" />
-        <StatCard label="With Deadline" value={stats.withDeadline} color="crimson" />
-      </div>
-
-      {upcoming.length > 0 && (
-        <div className="mb-6">
-          <h2 className="text-sm font-medium text-silver-dim uppercase tracking-wider mb-3">Recently Finalized</h2>
-          <div className="space-y-2">
-            {upcoming.map((evt) => (
-              <Card
-                key={evt.hostToken}
-                padding="sm"
-                border="emerald"
-                className="cursor-pointer hover:border-emerald/40 transition-colors bg-emerald/5"
-                onClick={() => navigate(`/host/${evt.hostToken}`)}
+      {visibleInsights.length > 0 && (
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1" aria-label="Insights">
+          {visibleInsights.map((insight) => {
+            const key = `${insight.type}-${insight.publicId}`;
+            return (
+              <div
+                key={key}
+                className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-cream/[0.03] py-1 pl-3 pr-1"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-cream">{evt.title}</span>
-                  <span className="text-xs text-jade">Finalized</span>
-                </div>
-              </Card>
-            ))}
-          </div>
+                <span className={`h-1.5 w-1.5 rounded-full ${SEVERITY_DOT[insight.severity] ?? 'bg-silver-dim'}`} aria-hidden="true" />
+                {insight.actionUrl ? (
+                  <Link
+                    to={insight.actionUrl}
+                    className="text-xs font-medium text-cream-muted transition-colors hover:text-cream"
+                  >
+                    {insight.title}
+                  </Link>
+                ) : (
+                  <span className="text-xs font-medium text-cream-muted">{insight.title}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => dismissInsight(insight)}
+                  aria-label={`Dismiss ${insight.title}`}
+                  className="rounded-full p-1 text-silver-dim transition-colors hover:bg-cream/[0.06] hover:text-cream"
+                >
+                  <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 
-      <div className="space-y-3">
-        {events.map((evt) => (
-          <Card
-            key={evt.hostToken}
-            padding="md"
-            border="subtle"
-            className="hover:border-line-strong transition-colors"
-            onClick={() => navigate(`/host/${evt.hostToken}`)}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-medium text-cream">{evt.title}</span>
-                  {evt.finalized && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald/15 text-jade uppercase tracking-widest border border-emerald/20">
-                      Finalized
+      <div className="mt-6">
+        {loading ? (
+          <DashboardSkeleton />
+        ) : error ? (
+          <ErrorMessage title="Couldn't load your events" message={error} onRetry={retry} />
+        ) : events.length === 0 ? (
+          <div className="panel">
+            <EmptyState
+              icon="📭"
+              title="No events yet"
+              description="Events you create will appear here for easy access."
+              action={
+                <Button variant="primary" onClick={() => navigate('/create')}>
+                  Create your first event
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-1 border-b border-line" role="group" aria-label="Filter events">
+              {tabs.map((item) => {
+                const selected = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    aria-pressed={selected}
+                    className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+                      selected
+                        ? 'border-cream text-cream'
+                        : 'border-transparent text-silver hover:text-cream'
+                    }`}
+                  >
+                    {item.label}
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                        selected ? 'bg-cream/10 text-cream' : 'bg-cream/[0.05] text-silver-dim'
+                      }`}
+                    >
+                      {item.count}
                     </span>
-                  )}
-                  {evt.deadline && !evt.finalized && (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-ruby/15 text-crimson uppercase tracking-widest border border-ruby/20">
-                      Deadline Set
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs text-silver-dim">
-                  {evt.startDate} → {evt.endDate}
-                  {evt.respondentCount > 0 && (
-                    <span className="ml-2">· {evt.respondentCount} responded</span>
-                  )}
-                </div>
-              </div>
-              <span className="text-silver text-sm" aria-hidden="true">→</span>
+                  </button>
+                );
+              })}
             </div>
-          </Card>
-        ))}
+
+            <div className="mt-3 space-y-2.5">
+              {filtered.length === 0 ? (
+                <div className="panel px-6 py-10 text-center">
+                  <p className="text-sm text-cream-muted">
+                    {tab === 'active'
+                      ? 'Nothing active. Every event is finalized.'
+                      : tab === 'finalized'
+                        ? 'No finalized events yet.'
+                        : 'No events yet.'}
+                  </p>
+                  {tab !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setTab('all')}
+                      className="mt-3 text-xs font-medium text-cream underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-cream"
+                    >
+                      Show all events
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filtered.map((event) => {
+                  const closed = Boolean(event.deadline) && Date.now() > Date.parse(event.deadline!);
+                  return (
+                    <Link
+                      key={event.hostToken}
+                      to={`/host/${event.hostToken}`}
+                      className="panel panel-hover group flex items-center gap-3 p-4 sm:p-5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-[15px] font-medium text-cream">{event.title}</span>
+                          {event.finalized && <Pill tone="jade">Finalized</Pill>}
+                          {!event.finalized && closed && <Pill>Closed</Pill>}
+                        </div>
+                        <p className="mt-1 truncate text-xs text-silver-dim">{eventMeta(event)}</p>
+                      </div>
+                      <svg
+                        className="h-4 w-4 shrink-0 text-silver-dim transition-all group-hover:translate-x-0.5 group-hover:text-cream"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                      </svg>
+                    </Link>
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
