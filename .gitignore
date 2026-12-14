@@ -41,3 +41,7 @@ backend-rs/.env
 .cache/
 tmp/
 temp/
+
+# Runtime redirects
+*.out
+*.err
