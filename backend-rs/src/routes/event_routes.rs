@@ -5,7 +5,7 @@ use axum::Json;
 
 use super::{AppState, AuthUser};
 use crate::dto::{
-    AvailabilityItemDto, CreateCommentRequest, CreateEventRequest, CreateEventResponse,
+    CreateCommentRequest, CreateEventRequest, CreateEventResponse,
     EventCommentResponse, EventDetailResponse, EventSummaryResponse, FinalizeEventRequest,
     JoinParticipantRequest, JoinParticipantResponse, LookupEventsRequest, NoteResponse,
     ParticipantAvailabilityResponse, PutAvailabilityRequest, ResultsResponse, SlotResultDto,
