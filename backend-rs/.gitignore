@@ -2,3 +2,5 @@
 *.db
 *.db-shm
 *.db-wal
+e2e.out
+e2e.err
