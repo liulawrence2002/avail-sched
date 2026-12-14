@@ -19,6 +19,39 @@ async fn test_server() -> TestServer {
 }
 
 #[tokio::test]
+async fn serves_spa_and_keeps_api_404_json() {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .expect("in-memory sqlite");
+    sqlx::migrate!("./migrations").run(&pool).await.expect("migrations");
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::write(dir.path().join("index.html"), "<html>goblin-spa</html>").expect("index");
+    let app = routes::router_with_static(
+        pool,
+        Config::for_tests(),
+        Some(dir.path().to_path_buf()),
+    );
+    let server = TestServer::new(app).expect("test server");
+
+    let response = server.get("/").await;
+    response.assert_status_ok();
+    assert!(response.text().contains("goblin-spa"));
+
+    // client-side route falls back to the SPA
+    let response = server.get("/host/some-token").await;
+    response.assert_status_ok();
+    assert!(response.text().contains("goblin-spa"));
+
+    // unknown API paths stay JSON
+    let response = server.get("/api/does-not-exist").await;
+    response.assert_status_not_found();
+    let body: serde_json::Value = response.json();
+    assert_eq!(body["message"], "Not found");
+}
+
+#[tokio::test]
 async fn full_event_lifecycle() {
     let server = test_server().await;
 

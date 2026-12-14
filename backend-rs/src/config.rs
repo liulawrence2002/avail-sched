@@ -54,7 +54,7 @@ impl Config {
     pub fn from_env() -> anyhow::Result<Self> {        Ok(Self {
             port: env_or("PORT", "8080").parse()?,
             database_url: env_or("DATABASE_URL", "sqlite://goblin_scheduler.db"),
-            app_url: env_or("APP_URL", "http://localhost:3001"),
+            app_url: env_or("APP_URL", "http://localhost:8080"),
             jwt_secret: env_or("JWT_SECRET", "dev-secret-change-in-production-min-256-bits"),
             gemini_api_key: env_or("GEMINI_API_KEY", ""),
             gemini_model: env_or("GEMINI_MODEL", "gemini-2.0-flash"),

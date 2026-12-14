@@ -4,13 +4,16 @@ pub mod event_routes;
 pub mod host_routes;
 pub mod oauth_routes;
 
-use axum::extract::FromRequestParts;
+use axum::extract::{FromRequestParts, State};
 use axum::http::header;
 use axum::http::request::Parts;
-use axum::routing::{get, patch, post, put};
+use axum::http::Uri;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{any, get, patch, post, put};
 use axum::{Json, Router};
 use serde_json::{json, Value};
 use sqlx::SqlitePool;
+use std::path::{Component, Path, PathBuf};
 
 use crate::config::Config;
 use crate::error::ApiError;
@@ -21,6 +24,7 @@ use crate::service::auth::user_from_bearer;
 pub struct AppState {
     pub pool: SqlitePool,
     pub config: Config,
+    pub static_dir: Option<PathBuf>,
 }
 
 /// Authenticated user, required by account-scoped endpoints.
@@ -41,8 +45,14 @@ impl FromRequestParts<AppState> for AuthUser {
     }
 }
 
+/// Full app: JSON API plus the built SPA from `STATIC_DIR` (default `../frontend/dist`).
 pub fn router(pool: SqlitePool, config: Config) -> Router {
-    Router::new()
+    let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "../frontend/dist".to_string());
+    router_with_static(pool, config, Some(PathBuf::from(static_dir)))
+}
+
+pub fn router_with_static(pool: SqlitePool, config: Config, static_dir: Option<PathBuf>) -> Router {
+    let api = Router::new()
         .route("/actuator/health", get(health))
         .route("/api/health", get(health))
         // auth
@@ -106,7 +116,57 @@ pub fn router(pool: SqlitePool, config: Config) -> Router {
         // OAuth
         .route("/api/oauth/google/url", get(oauth_routes::google_url))
         .route("/api/oauth/google/callback", get(oauth_routes::google_callback))
-        .with_state(AppState { pool, config })
+        // Unknown API paths stay JSON instead of falling through to the SPA.
+        .route("/api/{*rest}", any(api_not_found));
+
+    let app = api.fallback(spa_fallback);
+    app.with_state(AppState {
+        pool,
+        config,
+        static_dir,
+    })
+}
+
+async fn api_not_found() -> ApiError {
+    ApiError::NotFound("Not found".into())
+}
+
+async fn spa_fallback(State(state): State<AppState>, uri: Uri) -> Response {
+    let Some(dir) = state.static_dir.as_ref() else {
+        return axum::http::StatusCode::NOT_FOUND.into_response();
+    };
+    let rel = uri.path().trim_start_matches('/');
+    if Path::new(rel)
+        .components()
+        .any(|c| matches!(c, Component::ParentDir))
+    {
+        return axum::http::StatusCode::NOT_FOUND.into_response();
+    }
+    let mut path = dir.join(rel);
+    if rel.is_empty() || path.is_dir() || !path.is_file() {
+        path = dir.join("index.html");
+    }
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => ([(header::CONTENT_TYPE, mime_for(&path))], bytes).into_response(),
+        Err(_) => axum::http::StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+fn mime_for(path: &Path) -> &'static str {
+    match path.extension().and_then(|e| e.to_str()).unwrap_or("") {
+        "html" => "text/html; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "json" | "map" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "ico" => "image/x-icon",
+        "woff2" => "font/woff2",
+        "woff" => "font/woff",
+        "txt" => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
 }
 
 async fn health() -> Json<Value> {
